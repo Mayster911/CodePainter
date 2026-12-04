@@ -218,7 +218,7 @@
   "scripts": {
     "vscode:prepublish": "npm run compile",
     "compile": "tsc --noEmit && node esbuild.mjs",
-    "check": "tsc --noEmit",
+    "check": "tsc -p tsconfig.unit.json",
     "watch": "node esbuild.mjs --watch",
     "compile:test": "tsc -p tsconfig.test.json",
     "test:unit": "vitest run",
