@@ -1,0 +1,244 @@
+{
+  "name": "codepainter",
+  "displayName": "Code Painter",
+  "description": "Tag text ranges and render them as colored blocks.",
+  "version": "0.1.0",
+  "publisher": "codepainter",
+  "license": "MIT",
+  "type": "commonjs",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "review",
+    "tags",
+    "annotations",
+    "painting"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "codepainter.initialize",
+        "icon": "$(new-session)",
+        "title": "Initialize Project",
+        "category": "CodePainter"
+      },
+      {
+        "command": "codepainter.openPerspectiveEditor",
+        "icon": "$(multiple-windows)",
+        "title": "Manage Perspectives",
+        "category": "CodePainter"
+      },
+      {
+        "command": "codepainter.switchPerspective",
+        "icon": "$(window-active)",
+        "title": "Switch Perspective",
+        "category": "CodePainter"
+      },
+      {
+        "command": "codepainter.selectTag",
+        "icon": "$(cursor)",
+        "title": "Select Tag",
+        "category": "CodePainter"
+      },
+      {
+        "command": "codepainter.applyTag",
+        "icon": "$(tag)",
+        "title": "Apply Tag to Selection",
+        "category": "CodePainter"
+      },
+      {
+        "command": "codepainter.save",
+        "icon": "$(save)",
+        "title": "Save",
+        "category": "CodePainter"
+      },
+      {
+        "command": "codepainter.undoPaint",
+        "icon": "$(discard)",
+        "title": "Undo Paint",
+        "category": "CodePainter"
+      },
+      {
+        "command": "codepainter.redoPaint",
+        "icon": "$(redo)",
+        "title": "Redo Paint",
+        "category": "CodePainter"
+      },
+      {
+        "command": "codepainter.findRuns",
+        "icon": "$(search)",
+        "title": "Find Runs by Tag",
+        "category": "CodePainter"
+      },
+      {
+        "command": "codepainter.tagUntaggedText",
+        "icon": "$(rename)",
+        "title": "Tag untagged text",
+        "category": "CodePainter"
+      },
+      {
+        "command": "codepainter.undoBulkTag",
+        "icon": "$(discard)",
+        "title": "Undo Last Bulk Tag",
+        "category": "CodePainter"
+      },
+      {
+        "command": "codepainter.restoreWriteAccess",
+        "icon": "$(edit-session)",
+        "title": "Restore Write Access",
+        "category": "CodePainter"
+      },
+      {
+        "command": "codepainter.openConfig",
+        "icon": "$(settings)",
+        "title": "Open codepainter.yaml",
+        "category": "CodePainter"
+      },
+      {
+        "command": "codepainter.reloadConfig",
+        "icon": "$(refresh)",
+        "title": "Reload from Disk",
+        "category": "CodePainter"
+      },
+      {
+        "command": "codepainter.focusPalette",
+        "icon": "$(window)",
+        "title": "Focus Palette",
+        "category": "CodePainter"
+      },
+      {
+        "command": "codepainter.refresh",
+        "icon": "$(refresh)",
+        "title": "Refresh",
+        "category": "CodePainter"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "codepainter.applyTag",
+        "key": "enter",
+        "when": "codepainter.paintMode && editorTextFocus && editorHasSelection"
+      },
+      {
+        "command": "codepainter.undoPaint",
+        "key": "ctrl+z",
+        "when": "codepainter.paintMode && editorTextFocus"
+      },
+      {
+        "command": "codepainter.redoPaint",
+        "key": "ctrl+shift+z",
+        "when": "codepainter.paintMode && editorTextFocus"
+      },
+      {
+        "command": "codepainter.redoPaint",
+        "key": "ctrl+y",
+        "when": "codepainter.paintMode && editorTextFocus && isWindows"
+      },
+      {
+        "command": "codepainter.save",
+        "key": "ctrl+s",
+        "when": "codepainter.paintMode && editorTextFocus"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "codepainter",
+          "title": "Code Painter",
+          "icon": "media/codepainter.svg"
+        }
+      ]
+    },
+    "views": {
+      "codepainter": [
+        {
+          "id": "codepainter.palette",
+          "name": "Palette",
+          "type": "webview",
+          "icon": "media/pallete.svg"
+        },
+        {
+          "id": "codepainter.runs",
+          "name": "Runs",
+          "icon": "media/runs.svg"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "codepainter.switchPerspective",
+          "when": "view == codepainter.palette",
+          "group": "navigation@1"
+        },
+        {
+          "command": "codepainter.openPerspectiveEditor",
+          "when": "view == codepainter.palette",
+          "group": "navigation@2"
+        },
+        {
+          "command": "codepainter.save",
+          "when": "view == codepainter.palette",
+          "group": "navigation@3"
+        },
+        {
+          "command": "codepainter.findRuns",
+          "when": "view == codepainter.runs",
+          "group": "navigation@1"
+        },
+        {
+          "command": "codepainter.tagUntaggedText",
+          "when": "view == codepainter.runs",
+          "group": "navigation@2"
+        },
+        {
+          "command": "codepainter.refresh",
+          "when": "view == codepainter.runs",
+          "group": "navigation@3"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc --noEmit && node esbuild.mjs",
+    "check": "tsc --noEmit",
+    "watch": "node esbuild.mjs --watch",
+    "compile:test": "tsc -p tsconfig.test.json",
+    "test:unit": "vitest run",
+    "test:unit:watch": "vitest",
+    "test:integration": "npm run compile && npm run compile:test && vscode-test",
+    "package": "npm run compile && vsce package --no-dependencies"
+  },
+  "dependencies": {
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^20.19.43",
+    "@types/vscode": "1.90.0",
+    "@vscode/test-cli": "^0.0.15",
+    "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.12"
+  }
+}

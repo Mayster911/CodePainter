@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "module": "Node16",
+    "moduleResolution": "Node16",
+    "outDir": "dist/test",
+    "rootDir": "test",
+    "types": ["node", "mocha"],
+    "sourceMap": true
+  },
+  "include": ["test/integration/**/*.ts"],
+  "exclude": ["node_modules", "dist"]
+}

@@ -1,0 +1,15 @@
+.vscode/**
+.vscode-test/**
+.vscode-test.mjs
+src/**
+test/**
+dist/test/**
+coverage/**
+node_modules/**
+codepainter-plan.md
+esbuild.mjs
+tsconfig*.json
+vitest.config.mts
+.gitignore
+*.vsix
+*.log
