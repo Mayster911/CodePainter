@@ -94,15 +94,9 @@ function renderHeader(state: PaletteState): HTMLElement {
   for (const perspective of state.perspectives) {
     select.append(option(perspective.id, perspective.name));
   }
-  select.append(option('__manage__', 'Manage…'));
   select.value = state.activePerspectiveId ?? '';
   select.addEventListener('change', () => {
     const value = select.value;
-    if (value === '__manage__') {
-      post({ type: 'managePerspectives' });
-      select.value = state.activePerspectiveId ?? '';
-      return;
-    }
     post({
       type: 'selectPerspective',
       perspectiveId: value === '' ? null : value,
@@ -220,35 +214,6 @@ function renderReady(state: PaletteState): HTMLElement {
   if (state.nestedConfigs.length > 0) {
     body.append(renderNestedWarning(state));
   }
-
-  if (state.perspectives.length === 0) {
-    body.append(
-      withAction(
-        messageBox(
-          'No perspectives yet',
-          'Create a perspective to start painting.',
-        ),
-        'Manage Perspectives',
-        () => post({ type: 'managePerspectives' }),
-      ),
-    );
-    return body;
-  }
-
-  if (state.activePerspectiveId === null) {
-    body.append(
-      withAction(
-        messageBox(
-          'No perspective selected',
-          'Choose a perspective in the header to start painting.',
-        ),
-        'Manage Perspectives',
-        () => post({ type: 'managePerspectives' }),
-      ),
-    );
-    return body;
-  }
-
   body.append(renderStatus(state));
   body.append(renderTags(state));
   return body;
