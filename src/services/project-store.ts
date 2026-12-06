@@ -255,6 +255,35 @@ export class ProjectStore {
     this.emit(source, id);
   }
 
+  /** Add a perspective and mark the project dirty. */
+  addPerspective(perspective: Perspective): void {
+    const project = this.project;
+    if (project === null) {
+      throw new Error('No project is loaded.');
+    }
+    project.perspectives.push(perspective);
+    this.dirty = true;
+    this.emit('structural', perspective.id);
+  }
+
+  /** Remove a perspective and mark the project dirty. */
+  removePerspective(id: string): boolean {
+    const project = this.project;
+    if (project === null) {
+      return false;
+    }
+    const index = project.perspectives.findIndex(
+      (perspective) => perspective.id === id,
+    );
+    if (index < 0) {
+      return false;
+    }
+    project.perspectives.splice(index, 1);
+    this.dirty = true;
+    this.emit('structural', id);
+    return true;
+  }
+
   markSaved(): void {
     if (!this.dirty) {
       return;

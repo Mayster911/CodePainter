@@ -8,6 +8,7 @@ import { FileEventController } from './controllers/file-event-controller';
 import { PaintController } from './controllers/paint-controller';
 import { PaintModeController } from './controllers/paint-mode-controller';
 import { PaletteController } from './controllers/palette-controller';
+import { PerspectiveController } from './controllers/perspective-controller';
 import { PreviewController } from './controllers/preview-controller';
 import { RenderController } from './controllers/render-controller';
 import { StatusBarController } from './controllers/status-bar-controller';
@@ -25,13 +26,15 @@ import { Commands } from './shared/commands';
 import { ContextKeys } from './shared/context-keys';
 import { EXTENSION_ID, OUTPUT_CHANNEL_NAME } from './shared/constants';
 import { Logger } from './shared/logging';
+import { findRuns } from './ui/find-runs-quick-pick';
 import { PaletteView } from './ui/palette-view';
+import { PerspectiveEditorPanel } from './ui/perspective-editor-panel';
+import { revealStoredRange } from './ui/reveal-run';
 import { RunsTree } from './ui/runs-tree';
+import { YamlLinkProvider } from './ui/yaml-link-provider';
 
 /** Commands whose behavior arrives in later phases. */
 const PLACEHOLDER_COMMANDS: ReadonlyArray<readonly [string, string]> = [
-  [Commands.openPerspectiveEditor, 'Manage Perspectives'],
-  [Commands.findRuns, 'Find Runs by Tag'],
   [Commands.tagUntaggedText, 'Tag untagged text'],
   [Commands.undoBulkTag, 'Undo Last Bulk Tag'],
 ];
@@ -66,6 +69,10 @@ export interface CodePainterApi {
   paintModeController: PaintModeController;
   paletteController: PaletteController;
   paletteView: PaletteView;
+  perspectiveEditorPanel: PerspectiveEditorPanel;
+  perspectiveController: PerspectiveController;
+  runsTree: RunsTree;
+  yamlLinkProvider: YamlLinkProvider;
   serializeProject(project: Project): string;
 }
 
@@ -216,6 +223,24 @@ export async function activate(
     saveCoordinator,
     logger,
   );
+  const perspectiveEditorPanel = new PerspectiveEditorPanel(
+    context.extensionUri,
+  );
+  const perspectiveController = new PerspectiveController(
+    perspectiveEditorPanel,
+    projectService,
+    projectStore,
+    activePerspectiveService,
+    saveCoordinator,
+    logger,
+  );
+  const runsTree = new RunsTree(
+    projectService,
+    projectStore,
+    activePerspectiveService,
+    logger,
+  );
+  const yamlLinkProvider = new YamlLinkProvider(projectService);
 
   context.subscriptions.push(
     logger,
@@ -233,6 +258,10 @@ export async function activate(
     previewController,
     paintModeController,
     paletteController,
+    perspectiveEditorPanel,
+    perspectiveController,
+    runsTree,
+    yamlLinkProvider,
   );
   activeSaveCoordinator = saveCoordinator;
   activeEditorLock = editorLockService;
@@ -274,12 +303,19 @@ export async function activate(
     ),
   );
 
-  const runsTree = new RunsTree();
   const runsView = vscode.window.createTreeView(RunsTree.viewType, {
     treeDataProvider: runsTree,
+    showCollapseAll: true,
   });
-  runsView.message = 'No active file.';
-  context.subscriptions.push(runsView, runsTree);
+  runsTree.attachView(runsView);
+  context.subscriptions.push(runsView);
+
+  context.subscriptions.push(
+    vscode.languages.registerDocumentLinkProvider(
+      { pattern: '**/codepainter.yaml' },
+      yamlLinkProvider,
+    ),
+  );
 
   for (const [id, label] of PLACEHOLDER_COMMANDS) {
     context.subscriptions.push(
@@ -383,11 +419,14 @@ export async function activate(
       await projectService.discover();
       runsTree.refresh();
     }),
-    vscode.commands.registerCommand(Commands.revealRun, (argument: unknown) => {
-      logger.info(`Reveal run requested: ${JSON.stringify(argument)}`);
-      void vscode.window.showInformationMessage(
-        'Code Painter: run navigation is not implemented yet.',
-      );
+    vscode.commands.registerCommand(Commands.revealRun, async (argument: unknown) => {
+      await revealStoredRange(projectService, argument, logger);
+    }),
+    vscode.commands.registerCommand(Commands.openPerspectiveEditor, () => {
+      perspectiveController.show();
+    }),
+    vscode.commands.registerCommand(Commands.findRuns, async () => {
+      await findRuns(projectService, activePerspectiveService, logger);
     }),
     vscode.commands.registerCommand(Commands.applyTag, async () => {
       await paintController.applyTag();
@@ -431,6 +470,10 @@ export async function activate(
     paintModeController,
     paletteController,
     paletteView,
+    perspectiveEditorPanel,
+    perspectiveController,
+    runsTree,
+    yamlLinkProvider,
     serializeProject,
   };
 }

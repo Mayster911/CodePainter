@@ -82,3 +82,110 @@ export function parsePaletteMessage(
   }
   return { ok: true, message: result.data };
 }
+
+export interface PerspectiveEditorTagState {
+  id: string;
+  meaning: string;
+  color: string;
+  isNone: boolean;
+  runCount: number;
+}
+
+export interface PerspectiveEditorOverlapState {
+  a: string;
+  b: string;
+}
+
+export interface PerspectiveEditorPerspectiveState {
+  id: string;
+  name: string;
+  isActive: boolean;
+  tags: PerspectiveEditorTagState[];
+  overlaps: PerspectiveEditorOverlapState[];
+}
+
+/**
+ * Complete host-owned perspective-editor state. Mutations are validated by
+ * the host; the webview only renders the latest revision.
+ */
+export interface PerspectiveEditorState {
+  revision: number;
+  ready: boolean;
+  message?: string;
+  perspectives: PerspectiveEditorPerspectiveState[];
+  activePerspectiveId: string | null;
+}
+
+export type HostToPerspectiveEditor =
+  | { type: 'state'; state: PerspectiveEditorState }
+  | { type: 'error'; message: string };
+
+const idSchema = z.string().min(1).max(64);
+const textSchema = z.string().max(200);
+const colorSchema = z.string().max(9);
+
+const perspectiveToHostSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('ready') }),
+  z.object({ type: z.literal('addPerspective'), name: textSchema }),
+  z.object({
+    type: z.literal('renamePerspective'),
+    perspectiveId: idSchema,
+    name: textSchema,
+  }),
+  z.object({
+    type: z.literal('deletePerspective'),
+    perspectiveId: idSchema,
+  }),
+  z.object({
+    type: z.literal('addTag'),
+    perspectiveId: idSchema,
+    meaning: textSchema,
+    color: colorSchema,
+  }),
+  z.object({
+    type: z.literal('updateTag'),
+    perspectiveId: idSchema,
+    tagId: idSchema,
+    meaning: textSchema,
+    color: colorSchema,
+  }),
+  z.object({
+    type: z.literal('deleteTag'),
+    perspectiveId: idSchema,
+    tagId: idSchema,
+  }),
+  z.object({
+    type: z.literal('moveTag'),
+    perspectiveId: idSchema,
+    tagId: idSchema,
+    direction: z.union([z.literal('up'), z.literal('down')]),
+  }),
+  z.object({
+    type: z.literal('addOverlap'),
+    perspectiveId: idSchema,
+    a: idSchema,
+    b: idSchema,
+  }),
+  z.object({
+    type: z.literal('removeOverlap'),
+    perspectiveId: idSchema,
+    a: idSchema,
+    b: idSchema,
+  }),
+  z.object({ type: z.literal('save') }),
+]);
+
+export type PerspectiveToHost = z.infer<typeof perspectiveToHostSchema>;
+
+/** Validate an inbound perspective-editor message. Invalid messages are ignored. */
+export function parsePerspectiveMessage(
+  raw: unknown,
+):
+  | { ok: true; message: PerspectiveToHost }
+  | { ok: false; error: string } {
+  const result = perspectiveToHostSchema.safeParse(raw);
+  if (!result.success) {
+    return { ok: false, error: result.error.message };
+  }
+  return { ok: true, message: result.data };
+}

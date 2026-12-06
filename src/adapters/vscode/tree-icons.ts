@@ -10,11 +10,15 @@ const DEFAULT_SIZE = 14;
 export function tagIconDataUri(tag: Tag, size = DEFAULT_SIZE): string {
   const radius = Math.max(1, size / 2 - 1);
   const center = size / 2;
+  // SVG renderers do not reliably support #RRGGBBAA; use the opaque RGB part.
+  const fill = /^#[0-9a-fA-F]{8}$/u.test(tag.color)
+    ? tag.color.slice(0, 7)
+    : tag.color;
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" ` +
     `viewBox="0 0 ${size} ${size}">` +
     `<circle cx="${center}" cy="${center}" r="${radius}" ` +
-    `fill="${tag.color}" stroke="#00000033" stroke-width="1"/>` +
+    `fill="${fill}" stroke="#00000033" stroke-width="1"/>` +
     `</svg>`;
   return `data:image/svg+xml;base64,${Buffer.from(svg, 'utf8').toString('base64')}`;
 }
