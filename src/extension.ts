@@ -29,6 +29,7 @@ import { Logger } from './shared/logging';
 import { findRuns } from './ui/find-runs-quick-pick';
 import { PaletteView } from './ui/palette-view';
 import { PerspectiveEditorPanel } from './ui/perspective-editor-panel';
+import { buildPerspectivePickItems } from './ui/perspective-pick-items';
 import { revealStoredRange } from './ui/reveal-run';
 import { RunsTree } from './ui/runs-tree';
 import { YamlLinkProvider } from './ui/yaml-link-provider';
@@ -361,19 +362,14 @@ export async function activate(
       }
 
       const activeId = activePerspectiveService.getActivePerspectiveId();
-      const picked = await vscode.window.showQuickPick(
-        perspectives.map((perspective) => ({
-          label: perspective.name,
-          description: perspective.id === activeId ? 'Active' : undefined,
-          perspective,
-        })),
-        {
-          title: 'Switch Perspective',
-          placeHolder: 'Select the active perspective',
-        },
-      );
+      const items = buildPerspectivePickItems(perspectives, activeId);
+
+      const picked = await vscode.window.showQuickPick(items, {
+        title: 'Switch Perspective',
+        placeHolder: 'Select the active perspective',
+      });
       if (picked !== undefined) {
-        activePerspectiveService.setActivePerspective(picked.perspective.id);
+        activePerspectiveService.setActivePerspective(picked.perspectiveId);
       }
     }),
     vscode.commands.registerCommand(Commands.selectTag, async () => {
