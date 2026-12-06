@@ -73,6 +73,11 @@ interface ApiLike {
     undoPaint(): Promise<boolean>;
     redoPaint(): Promise<boolean>;
   };
+  paintModeController: {
+    isActive(): boolean;
+    refresh(): Promise<void>;
+    getLastError(): string | undefined;
+  };
   renderController: {
     computeSpans(
       document: vscode.TextDocument,
@@ -178,6 +183,33 @@ function rangesFor(
   return spans.get(tagId) ?? [];
 }
 
+async function settlePaintMode(instance: ApiLike, active: boolean): Promise<void> {
+  let lastError: string | undefined;
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    await instance.paintModeController.refresh();
+    if (instance.paintModeController.isActive() === active) {
+      return;
+    }
+    lastError = instance.paintModeController.getLastError();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  assert.equal(
+    instance.paintModeController.isActive(),
+    active,
+    lastError ?? 'paint mode did not reach the expected state',
+  );
+}
+
+async function leavePaintMode(instance: ApiLike): Promise<void> {
+  await vscode.commands.executeCommand('workbench.action.closeSidebar');
+  await settlePaintMode(instance, false);
+}
+
+async function enterPaintMode(instance: ApiLike): Promise<void> {
+  await vscode.commands.executeCommand('codepainter.palette.focus');
+  await settlePaintMode(instance, true);
+}
+
 async function openEditorWithSelection(
   start: number,
   end: number,
@@ -210,11 +242,26 @@ suite('Code Painter Phase 4 painting', () => {
     const instance = await api();
     instance.activePerspectiveService.setActivePerspective(PERSPECTIVE_A);
     instance.activeTagService.setActiveTag(TAG_B);
+    await leavePaintMode(instance);
+  });
+
+  test('refuses to apply a tag while paint mode is off', async () => {
+    const instance = await api();
+    await openEditorWithSelection(6, 11);
+
+    assert.equal(instance.paintModeController.isActive(), false);
+    assert.equal(await instance.paintController.applyTag(), false);
+    assert.equal(instance.projectStore.isDirty(), false);
+    assert.equal(
+      instance.projectStore.getRuns(PERSPECTIVE_A, TARGET_FILE).length,
+      2,
+    );
   });
 
   test('applies the active tag to the selection and undoes/redoes it', async () => {
     const instance = await api();
     const editor = await openEditorWithSelection(6, 11);
+    await enterPaintMode(instance);
 
     const applied = await instance.paintController.applyTag();
     assert.equal(applied, true);
@@ -251,6 +298,7 @@ suite('Code Painter Phase 4 painting', () => {
   test('a repeated apply is a no-op and creates no undo entry', async () => {
     const instance = await api();
     await openEditorWithSelection(6, 11);
+    await enterPaintMode(instance);
 
     assert.equal(await instance.paintController.applyTag(), true);
     assert.equal(await instance.paintController.applyTag(), false);
@@ -263,6 +311,7 @@ suite('Code Painter Phase 4 painting', () => {
   test('No Tag erases painted runs', async () => {
     const instance = await api();
     const editor = await openEditorWithSelection(0, 5);
+    await enterPaintMode(instance);
 
     instance.activeTagService.setActiveTag('none');
     assert.equal(instance.activeTagService.getActiveTagId(), 'none');
@@ -280,6 +329,7 @@ suite('Code Painter Phase 4 painting', () => {
   test('saves painted runs to codepainter.yaml', async () => {
     const instance = await api();
     await openEditorWithSelection(6, 11);
+    await enterPaintMode(instance);
     assert.equal(await instance.paintController.applyTag(), true);
 
     assert.equal(await instance.saveCoordinator.save(), true);

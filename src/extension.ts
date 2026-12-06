@@ -194,6 +194,7 @@ export async function activate(
     undoController,
     previewController,
     logger,
+    () => paintModeController?.isActive() ?? false,
   );
   paintModeController = new PaintModeController(
     projectService,

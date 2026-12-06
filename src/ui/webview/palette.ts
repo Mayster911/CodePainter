@@ -140,13 +140,9 @@ function withAction(
   return box;
 }
 
-function renderNested(state: PaletteState): HTMLElement {
-  const box = messageBox(
-    'Nested codepainter.yaml found',
-    'Open the subfolder that contains the configuration.',
-  );
+function renderNestedPaths(paths: readonly string[]): HTMLElement {
   const list = element('div', 'nested-list');
-  for (const path of state.nestedConfigs) {
+  for (const path of paths) {
     const row = element('div', 'nested-row');
     row.append(element('span', 'nested-path', path));
     row.append(
@@ -156,8 +152,28 @@ function renderNested(state: PaletteState): HTMLElement {
     );
     list.append(row);
   }
+  return list;
+}
+
+function renderNested(state: PaletteState): HTMLElement {
+  const box = messageBox(
+    'Nested codepainter.yaml found',
+    'Open the subfolder that contains the configuration.',
+  );
   if (state.nestedConfigs.length > 0) {
-    box.append(list);
+    box.append(renderNestedPaths(state.nestedConfigs));
+  }
+  return box;
+}
+
+function renderNestedWarning(state: PaletteState): HTMLElement {
+  const box = messageBox(
+    'Nested codepainter.yaml found',
+    'The configuration in this folder is active. Nested configurations are not used.',
+  );
+  box.classList.add('warning');
+  if (state.nestedConfigs.length > 0) {
+    box.append(renderNestedPaths(state.nestedConfigs));
   }
   return box;
 }
@@ -201,6 +217,9 @@ function renderBody(state: PaletteState): HTMLElement {
 
 function renderReady(state: PaletteState): HTMLElement {
   const body = element('div', 'palette-body');
+  if (state.nestedConfigs.length > 0) {
+    body.append(renderNestedWarning(state));
+  }
 
   if (state.perspectives.length === 0) {
     body.append(
@@ -263,6 +282,13 @@ function renderStatus(state: PaletteState): HTMLElement {
   status.append(dot, title);
   if (hint.textContent !== '') {
     status.append(hint);
+  }
+  if (!state.paintMode && state.readOnlyWarning !== undefined) {
+    status.append(
+      action('Retry', 'action-button status-retry', () => {
+        post({ type: 'retryLock' });
+      }),
+    );
   }
   return status;
 }

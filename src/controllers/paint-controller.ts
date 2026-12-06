@@ -40,7 +40,8 @@ function allowedPairs(perspective: Perspective): Set<string> {
 /**
  * Applies the active tag to every non-empty selection, with No Tag erasing and
  * whitespace inheritance handled by `applyToSelections`. Committed operations
- * push the previous runs onto the per-file undo stack.
+ * push the previous runs onto the per-file undo stack. Applying requires paint
+ * mode so a tag is never written while the editor is still writable.
  */
 export class PaintController {
   constructor(
@@ -52,9 +53,14 @@ export class PaintController {
     private readonly undoController: UndoController,
     private readonly previewController: PreviewController,
     private readonly logger: Logger,
+    private readonly isPaintMode: () => boolean,
   ) {}
 
   async applyTag(): Promise<boolean> {
+    if (!this.isPaintMode()) {
+      return false;
+    }
+
     const target = this.resolveTarget(true);
     if (target === undefined) {
       return false;

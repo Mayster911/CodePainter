@@ -60,7 +60,8 @@
         "command": "codepainter.applyTag",
         "icon": "$(tag)",
         "title": "Apply Tag to Selection",
-        "category": "Code Painter"
+        "category": "Code Painter",
+        "enablement": "codepainter.paintMode && editorTextFocus && editorHasSelection"
       },
       {
         "command": "codepainter.save",
@@ -142,7 +143,7 @@
       {
         "command": "codepainter.redoPaint",
         "key": "ctrl+y",
-        "when": "codepainter.paintMode && editorTextFocus && isWindows"
+        "when": "codepainter.paintMode && editorTextFocus && (isWindows || isLinux)"
       },
       {
         "command": "codepainter.save",

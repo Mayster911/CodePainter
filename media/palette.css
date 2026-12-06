@@ -124,6 +124,11 @@ select {
   line-height: 1.4;
 }
 
+.status-retry {
+  align-self: flex-start;
+  margin-top: 6px;
+}
+
 .section-label {
   margin-bottom: 6px;
   font-size: 0.8em;
@@ -265,6 +270,12 @@ select {
   border: 1px solid var(--vscode-widget-border, transparent);
   border-radius: 4px;
   background: var(--vscode-editorWidget-background);
+}
+
+.message.warning {
+  color: var(--vscode-inputValidation-warningForeground, var(--vscode-foreground));
+  background: var(--vscode-inputValidation-warningBackground, var(--vscode-editorWidget-background));
+  border-color: var(--vscode-inputValidation-warningBorder, var(--vscode-charts-yellow));
 }
 
 .message-title {
