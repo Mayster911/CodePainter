@@ -80,8 +80,6 @@ function tagMeaning(state: PaletteState): string {
 
 function renderHeader(state: PaletteState): HTMLElement {
   const header = element('div', 'palette-header');
-  header.append(element('div', 'palette-title', 'Code Painter'));
-
   if (state.projectState !== 'ready') {
     return header;
   }
@@ -316,13 +314,6 @@ function renderFooter(state: PaletteState): HTMLElement {
 
   actions.append(save, undo, redo);
   footer.append(actions);
-
-  const file = state.activeFile;
-  const fileText =
-    file === null
-      ? 'No active file'
-      : `${file.path}${file.eligible ? '' : ' — not eligible'}`;
-  footer.append(element('div', 'file-status', fileText));
 
   return footer;
 }
