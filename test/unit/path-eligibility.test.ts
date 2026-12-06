@@ -20,6 +20,18 @@ describe('relativePathWithinRoot', () => {
     expect(relativePathWithinRoot('/repo', '/repo/./a.ts')).toBeNull();
     expect(relativePathWithinRoot('/repo', '/repo/a//b.ts')).toBeNull();
   });
+
+  it('can match the root case-insensitively', () => {
+    expect(
+      relativePathWithinRoot('/D:/Repo', '/d:/repo/src/a.ts', true),
+    ).toBe('src/a.ts');
+    expect(
+      relativePathWithinRoot('/D:/Repo', '/d:/other/a.ts', true),
+    ).toBeNull();
+    expect(
+      relativePathWithinRoot('/D:/Repo', '/d:/repo/src/a.ts', false),
+    ).toBeNull();
+  });
 });
 
 describe('extensionOf', () => {

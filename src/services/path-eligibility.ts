@@ -1,10 +1,29 @@
-/** Return the path of `uriPath` relative to `rootPath`, or null if outside. */
+/** Whether the platform's default file system is case-insensitive. */
+export function isCaseInsensitivePlatform(): boolean {
+  return process.platform === 'win32' || process.platform === 'darwin';
+}
+
+/**
+ * Return the path of `uriPath` relative to `rootPath`, or null if outside.
+ * Pass `caseInsensitive` on Windows and macOS, where a URI may spell the same
+ * root with a different drive-letter case.
+ */
 export function relativePathWithinRoot(
   rootPath: string,
   uriPath: string,
+  caseInsensitive = false,
 ): string | null {
   const root = rootPath.endsWith('/') ? rootPath : `${rootPath}/`;
-  if (!uriPath.startsWith(root)) {
+  if (caseInsensitive) {
+    if (uriPath.length < root.length) {
+      return null;
+    }
+    if (
+      uriPath.slice(0, root.length).toLowerCase() !== root.toLowerCase()
+    ) {
+      return null;
+    }
+  } else if (!uriPath.startsWith(root)) {
     return null;
   }
   const relative = uriPath.slice(root.length);

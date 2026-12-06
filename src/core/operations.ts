@@ -192,6 +192,46 @@ export function normalizeOffsetRuns(
   return normalized;
 }
 
+/**
+ * Normalize like `normalizeOffsetRuns`, but drop runs that would create a
+ * disallowed cross-tag overlap instead of throwing. Edit tracking uses this as
+ * a defensive fallback when an edit moves previously separate runs together.
+ */
+export function normalizeOffsetRunsLenient(
+  runs: readonly OffsetRun[],
+  snapshot: TextSnapshot,
+  allowed: ReadonlySet<PairKey>,
+): OffsetRun[] {
+  const valid = runs.filter((run) =>
+    isValidOffsetRange(run, snapshot.text.length),
+  );
+  const merged = mergeSameTagRuns(valid, snapshot);
+
+  const kept: OffsetRun[] = [];
+  for (const run of merged) {
+    let conflicts = false;
+    for (const other of kept) {
+      if (other.start >= run.end) {
+        break;
+      }
+      if (other.end <= run.start) {
+        continue;
+      }
+      if (
+        other.tagId !== run.tagId &&
+        !isPairAllowed(allowed, other.tagId, run.tagId)
+      ) {
+        conflicts = true;
+        break;
+      }
+    }
+    if (!conflicts) {
+      kept.push(run);
+    }
+  }
+  return kept;
+}
+
 function removeIntersection(
   runs: readonly OffsetRun[],
   range: OffsetRange,

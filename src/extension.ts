@@ -1,6 +1,16 @@
 import * as vscode from 'vscode';
-import type { Project } from './core/types';
+import { DecorationRenderer } from './adapters/vscode/decoration-renderer';
+import { DocumentRegistry } from './adapters/vscode/document-registry';
+import { tagIconUri } from './adapters/vscode/tree-icons';
+import { EditTrackingController } from './controllers/edit-tracking-controller';
+import { FileEventController } from './controllers/file-event-controller';
+import { RenderController } from './controllers/render-controller';
+import { StatusBarController } from './controllers/status-bar-controller';
+import { NONE_TAG, type Project } from './core/types';
 import { serializeProject } from './model/serialize';
+import { ActivePerspectiveService } from './services/active-perspective-service';
+import { ActiveTagService } from './services/active-tag-service';
+import { isCaseInsensitivePlatform } from './services/path-eligibility';
 import { ProjectService } from './services/project-service';
 import { ProjectStore } from './services/project-store';
 import { SaveCoordinator } from './services/save-coordinator';
@@ -15,8 +25,6 @@ import { RunsTree } from './ui/runs-tree';
 /** Commands whose behavior arrives in later phases. */
 const PLACEHOLDER_COMMANDS: ReadonlyArray<readonly [string, string]> = [
   [Commands.openPerspectiveEditor, 'Manage Perspectives'],
-  [Commands.switchPerspective, 'Switch Perspective'],
-  [Commands.selectTag, 'Select Tag'],
   [Commands.applyTag, 'Apply Tag to Selection'],
   [Commands.undoPaint, 'Undo Paint'],
   [Commands.redoPaint, 'Redo Paint'],
@@ -42,6 +50,13 @@ export interface CodePainterApi {
   projectStore: ProjectStore;
   yamlRepository: YamlRepository;
   saveCoordinator: SaveCoordinator;
+  activePerspectiveService: ActivePerspectiveService;
+  activeTagService: ActiveTagService;
+  documentRegistry: DocumentRegistry;
+  renderController: RenderController;
+  editTrackingController: EditTrackingController;
+  fileEventController: FileEventController;
+  statusBarController: StatusBarController;
   serializeProject(project: Project): string;
 }
 
@@ -101,10 +116,73 @@ export async function activate(
     projectStore,
     logger,
   );
+  const activePerspectiveService = new ActivePerspectiveService(
+    context.workspaceState,
+    projectStore,
+  );
+  const activeTagService = new ActiveTagService(
+    context.workspaceState,
+    projectStore,
+    activePerspectiveService,
+  );
+  const documentRegistry = new DocumentRegistry(
+    logger,
+    isCaseInsensitivePlatform(),
+  );
+  const decorationRenderer = new DecorationRenderer();
+  const renderController = new RenderController(
+    projectService,
+    projectStore,
+    documentRegistry,
+    activePerspectiveService,
+    decorationRenderer,
+    logger,
+  );
+  const editTrackingController = new EditTrackingController(
+    projectService,
+    projectStore,
+    documentRegistry,
+    saveCoordinator,
+    logger,
+  );
+  const fileEventController = new FileEventController(
+    projectService,
+    projectStore,
+    logger,
+  );
+  const statusBarController = new StatusBarController(
+    projectService,
+    projectStore,
+    activePerspectiveService,
+    activeTagService,
+  );
 
-  context.subscriptions.push(logger, projectService);
+  context.subscriptions.push(
+    logger,
+    projectService,
+    activePerspectiveService,
+    activeTagService,
+    documentRegistry,
+    renderController,
+    editTrackingController,
+    fileEventController,
+    statusBarController,
+  );
   activeSaveCoordinator = saveCoordinator;
   logger.info(`Activating ${EXTENSION_ID}.`);
+
+  const updatePerspectiveContext = (): void => {
+    void vscode.commands.executeCommand(
+      'setContext',
+      ContextKeys.perspectiveActive,
+      activePerspectiveService.getActivePerspective() !== undefined,
+    );
+  };
+  context.subscriptions.push(
+    activePerspectiveService.onDidChange(updatePerspectiveContext),
+    projectStore.onDidChange(updatePerspectiveContext),
+    projectService.onDidChange(updatePerspectiveContext),
+  );
 
   const paletteView = new PaletteView(context.extensionUri);
   context.subscriptions.push(
@@ -169,6 +247,60 @@ export async function activate(
     vscode.commands.registerCommand(Commands.save, async () => {
       await saveCoordinator.save();
     }),
+    vscode.commands.registerCommand(Commands.switchPerspective, async () => {
+      const perspectives = projectStore.getProject()?.perspectives ?? [];
+      if (perspectives.length === 0) {
+        void vscode.window.showInformationMessage(
+          'Code Painter: no perspectives are defined.',
+        );
+        return;
+      }
+
+      const activeId = activePerspectiveService.getActivePerspectiveId();
+      const picked = await vscode.window.showQuickPick(
+        perspectives.map((perspective) => ({
+          label: perspective.name,
+          description: perspective.id === activeId ? 'Active' : undefined,
+          perspective,
+        })),
+        {
+          title: 'Switch Perspective',
+          placeHolder: 'Select the active perspective',
+        },
+      );
+      if (picked !== undefined) {
+        activePerspectiveService.setActivePerspective(picked.perspective.id);
+      }
+    }),
+    vscode.commands.registerCommand(Commands.selectTag, async () => {
+      const perspective = activePerspectiveService.getActivePerspective();
+      if (perspective === undefined) {
+        void vscode.window.showWarningMessage(
+          'Code Painter: activate a perspective first.',
+        );
+        return;
+      }
+
+      const activeTagId = activeTagService.getActiveTagId();
+      const picked = await vscode.window.showQuickPick(
+        perspective.tags.map((tag) => ({
+          label: tag.meaning,
+          description: tag.id === activeTagId ? 'Active' : undefined,
+          iconPath:
+            tag.id === NONE_TAG.id
+              ? new vscode.ThemeIcon('circle-slash')
+              : tagIconUri(tag),
+          tag,
+        })),
+        {
+          title: 'Select Tag',
+          placeHolder: 'Select the active tag',
+        },
+      );
+      if (picked !== undefined) {
+        activeTagService.setActiveTag(picked.tag.id);
+      }
+    }),
     vscode.commands.registerCommand(Commands.focusPalette, async () => {
       try {
         await vscode.commands.executeCommand('codepainter.palette.focus');
@@ -199,6 +331,7 @@ export async function activate(
   await applyInitialContextKeys();
   await projectService.discover();
   updatePalette();
+  updatePerspectiveContext();
   logger.info('Activation complete.');
 
   return {
@@ -206,6 +339,13 @@ export async function activate(
     projectStore,
     yamlRepository,
     saveCoordinator,
+    activePerspectiveService,
+    activeTagService,
+    documentRegistry,
+    renderController,
+    editTrackingController,
+    fileEventController,
+    statusBarController,
     serializeProject,
   };
 }

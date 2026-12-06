@@ -5,6 +5,7 @@ import { CONFIG_FILE_NAME } from '../shared/constants';
 import { ContextKeys } from '../shared/context-keys';
 import type { Logger } from '../shared/logging';
 import {
+  isCaseInsensitivePlatform,
   isRelativePathEligible,
   relativePathWithinRoot,
 } from './path-eligibility';
@@ -230,7 +231,11 @@ export class ProjectService implements vscode.Disposable {
     ) {
       return false;
     }
-    const relative = relativePathWithinRoot(state.root.path, uri.path);
+    const relative = relativePathWithinRoot(
+      state.root.path,
+      uri.path,
+      isCaseInsensitivePlatform(),
+    );
     if (relative === null) {
       return false;
     }
@@ -258,7 +263,11 @@ export class ProjectService implements vscode.Disposable {
     ) {
       return null;
     }
-    return relativePathWithinRoot(state.root.path, uri.path);
+    return relativePathWithinRoot(
+      state.root.path,
+      uri.path,
+      isCaseInsensitivePlatform(),
+    );
   }
 
   private rootOf(state: ProjectState): vscode.Uri | null {

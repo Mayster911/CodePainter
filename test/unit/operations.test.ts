@@ -5,6 +5,7 @@ import {
   eraseSelections,
   mergeSameTagRuns,
   normalizeOffsetRuns,
+  normalizeOffsetRunsLenient,
   offsetRunsEqual,
   tagsAtOffset,
 } from '../../src/core/operations';
@@ -509,6 +510,41 @@ describe('eraseSelections', () => {
       run('u', 4, 6),
       run('v', 4, 6),
     ]);
+  });
+});
+
+describe('normalizeOffsetRunsLenient', () => {
+  it('keeps allowed overlaps and drops disallowed conflicts', () => {
+    const text = snapshot('abcdef');
+    expect(
+      normalizeOffsetRunsLenient(
+        [run('u', 0, 4), run('v', 2, 6), run('w', 1, 3)],
+        text,
+        allowed(['u', 'v']),
+      ),
+    ).toEqual([run('u', 0, 4), run('v', 2, 6)]);
+  });
+
+  it('keeps the earlier run when two disallowed runs overlap', () => {
+    const text = snapshot('abcdef');
+    expect(
+      normalizeOffsetRunsLenient(
+        [run('u', 0, 4), run('v', 2, 6)],
+        text,
+        allowed(),
+      ),
+    ).toEqual([run('u', 0, 4)]);
+  });
+
+  it('drops invalid ranges and merges same-tag runs', () => {
+    const text = snapshot('abcdef');
+    expect(
+      normalizeOffsetRunsLenient(
+        [run('u', 0, 2), run('u', 2, 4), run('u', 5, 20)],
+        text,
+        allowed(),
+      ),
+    ).toEqual([run('u', 0, 4)]);
   });
 });
 

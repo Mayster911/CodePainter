@@ -3,11 +3,13 @@ import type {
   Project,
   StoredRun,
 } from '../core/types';
+import { findPathKey } from '../core/paths';
 import {
   normalizeStoredRuns,
   storedRunsEqual,
   type StoredRunNormalizeOptions,
 } from '../model/normalize';
+import { isCaseInsensitivePlatform } from './path-eligibility';
 
 export type ChangeSource =
   | 'load'
@@ -70,7 +72,16 @@ export class ProjectStore {
   }
 
   getRuns(perspectiveId: string, path: string): StoredRun[] {
-    return this.getPerspective(perspectiveId)?.files.get(path) ?? [];
+    const perspective = this.getPerspective(perspectiveId);
+    if (perspective === undefined) {
+      return [];
+    }
+    const key = findPathKey(
+      perspective.files,
+      path,
+      isCaseInsensitivePlatform(),
+    );
+    return key === undefined ? [] : perspective.files.get(key) ?? [];
   }
 
   getRevision(): number {
@@ -109,11 +120,23 @@ export class ProjectStore {
     }
 
     const normalized = normalizeStoredRuns(runs, options);
-    const current = perspective.files.get(path) ?? [];
+    const caseInsensitive = isCaseInsensitivePlatform();
+    const existingKey = findPathKey(
+      perspective.files,
+      path,
+      caseInsensitive,
+    );
+    const current =
+      existingKey === undefined
+        ? []
+        : perspective.files.get(existingKey) ?? [];
     if (storedRunsEqual(current, normalized)) {
       return false;
     }
 
+    if (existingKey !== undefined && existingKey !== path) {
+      perspective.files.delete(existingKey);
+    }
     if (normalized.length === 0) {
       perspective.files.delete(path);
     } else {
@@ -122,6 +145,89 @@ export class ProjectStore {
     this.dirty = true;
     this.emit(source, perspectiveId, path);
     return true;
+  }
+
+  /**
+   * Move one file's runs to a new path in every perspective. Used by file
+   * rename events. Returns true when at least one perspective changed.
+   */
+  moveRuns(
+    oldPath: string,
+    newPath: string,
+    source: ChangeSource,
+    caseInsensitive = isCaseInsensitivePlatform(),
+  ): boolean {
+    const project = this.project;
+    if (project === null) {
+      return false;
+    }
+
+    let changed = false;
+    for (const perspective of project.perspectives) {
+      const oldKey = findPathKey(
+        perspective.files,
+        oldPath,
+        caseInsensitive,
+      );
+      if (oldKey === undefined) {
+        continue;
+      }
+
+      const runs = perspective.files.get(oldKey) ?? [];
+      perspective.files.delete(oldKey);
+      const newKey = findPathKey(
+        perspective.files,
+        newPath,
+        caseInsensitive,
+      );
+      if (newKey !== undefined) {
+        const existing = perspective.files.get(newKey) ?? [];
+        perspective.files.delete(newKey);
+        perspective.files.set(
+          newPath,
+          normalizeStoredRuns([...existing, ...runs]),
+        );
+      } else {
+        perspective.files.set(newPath, normalizeStoredRuns(runs));
+      }
+      changed = true;
+    }
+
+    if (changed) {
+      this.dirty = true;
+      this.emit(source);
+    }
+    return changed;
+  }
+
+  /**
+   * Remove one file's runs from every perspective. Used by file delete events.
+   * Returns true when at least one perspective changed.
+   */
+  removeRuns(
+    path: string,
+    source: ChangeSource,
+    caseInsensitive = isCaseInsensitivePlatform(),
+  ): boolean {
+    const project = this.project;
+    if (project === null) {
+      return false;
+    }
+
+    let changed = false;
+    for (const perspective of project.perspectives) {
+      const key = findPathKey(perspective.files, path, caseInsensitive);
+      if (key !== undefined) {
+        perspective.files.delete(key);
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      this.dirty = true;
+      this.emit(source);
+    }
+    return changed;
   }
 
   /** Mutate a cloned perspective and mark the project dirty. */

@@ -15,6 +15,7 @@ import {
   RawProjectSchema,
 } from '../model/schema';
 import { serializeProject } from '../model/serialize';
+import { isCaseInsensitivePlatform } from './path-eligibility';
 
 export interface LoadedProject {
   project: Project;
@@ -26,7 +27,7 @@ export function configUriFor(root: vscode.Uri): vscode.Uri {
 }
 
 export function isCaseInsensitiveFileSystem(): boolean {
-  return process.platform === 'win32' || process.platform === 'darwin';
+  return isCaseInsensitivePlatform();
 }
 
 function decodeUtf8(bytes: Uint8Array): string {

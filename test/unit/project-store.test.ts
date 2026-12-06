@@ -119,4 +119,67 @@ describe('ProjectStore', () => {
     expect(store.getProject()).toBeNull();
     expect(store.isDirty()).toBe(false);
   });
+
+  it('moves runs to the new path in every perspective', () => {
+    const loaded = project();
+    loaded.perspectives.push({
+      ...loaded.perspectives[0]!,
+      id: 'p2',
+      name: 'Second',
+      files: new Map(),
+    });
+    const store = new ProjectStore();
+    store.setProject(loaded, false);
+    store.setRuns(PERSPECTIVE_ID, 'a.ts', [run(1, 3)], 'paint');
+    store.setRuns('p2', 'a.ts', [run(2, 4)], 'paint');
+    store.markSaved();
+
+    expect(store.moveRuns('a.ts', 'b.ts', 'structural', true)).toBe(true);
+    expect(store.getRuns(PERSPECTIVE_ID, 'a.ts')).toEqual([]);
+    expect(store.getRuns(PERSPECTIVE_ID, 'b.ts')).toEqual([run(1, 3)]);
+    expect(store.getRuns('p2', 'b.ts')).toEqual([run(2, 4)]);
+    expect(store.isDirty()).toBe(true);
+  });
+
+  it('removes runs for a deleted file in every perspective', () => {
+    const loaded = project();
+    loaded.perspectives.push({
+      ...loaded.perspectives[0]!,
+      id: 'p2',
+      name: 'Second',
+      files: new Map(),
+    });
+    const store = new ProjectStore();
+    store.setProject(loaded, false);
+    store.setRuns(PERSPECTIVE_ID, 'a.ts', [run(1, 3)], 'paint');
+    store.setRuns('p2', 'a.ts', [run(2, 4)], 'paint');
+    store.markSaved();
+
+    expect(store.removeRuns('a.ts', 'structural', true)).toBe(true);
+    expect(store.getRuns(PERSPECTIVE_ID, 'a.ts')).toEqual([]);
+    expect(store.getRuns('p2', 'a.ts')).toEqual([]);
+    expect(store.isDirty()).toBe(true);
+  });
+
+  it('does nothing when moving or removing an unknown path', () => {
+    const store = new ProjectStore();
+    store.setProject(project(), false);
+    expect(store.moveRuns('missing.ts', 'other.ts', 'structural', true)).toBe(
+      false,
+    );
+    expect(store.removeRuns('missing.ts', 'structural', true)).toBe(false);
+    expect(store.isDirty()).toBe(false);
+  });
+
+  it('matches rename paths case-insensitively when asked', () => {
+    const store = new ProjectStore();
+    store.setProject(project(), false);
+    store.setRuns(PERSPECTIVE_ID, 'src/a.ts', [run(1, 3)], 'paint');
+    store.markSaved();
+
+    expect(store.moveRuns('SRC/A.TS', 'src/B.ts', 'structural', true)).toBe(
+      true,
+    );
+    expect(store.getRuns(PERSPECTIVE_ID, 'src/B.ts')).toEqual([run(1, 3)]);
+  });
 });
