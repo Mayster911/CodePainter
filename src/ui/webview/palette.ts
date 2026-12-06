@@ -225,10 +225,10 @@ function renderStatus(state: PaletteState): HTMLElement {
 
   if (state.paintMode) {
     dot.classList.add('active');
-    title.textContent = `Painting with ${tagMeaning(state)}`;
-  } else if (state.readOnlyWarning !== undefined) {
-    dot.classList.add('warning');
-    title.textContent = 'Painting is paused';
+    title.textContent =
+      state.applyTagShortcut === undefined
+        ? `Painting with ${tagMeaning(state)}`
+        : `Painting with ${tagMeaning(state)} (${state.applyTagShortcut})`;
   } else if (state.activeFile === null) {
     title.textContent = 'Open a text file to paint.';
   } else if (!state.activeFile.eligible) {
@@ -239,14 +239,6 @@ function renderStatus(state: PaletteState): HTMLElement {
 
   line.append(dot, title);
   status.append(line);
-
-  if (!state.paintMode && state.readOnlyWarning !== undefined) {
-    status.append(
-      action('Retry', 'action-button status-retry', () => {
-        post({ type: 'retryLock' });
-      }),
-    );
-  }
   return status;
 }
 

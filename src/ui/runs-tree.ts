@@ -70,11 +70,13 @@ export class RunsTree
   public static readonly viewType = 'codepainter.runs';
 
   private readonly changeEmitter = new vscode.EventEmitter<void>();
+  private readonly visibilityEmitter = new vscode.EventEmitter<boolean>();
   private readonly disposables: vscode.Disposable[] = [];
   private view: vscode.TreeView<RunTreeNode> | undefined;
   private refreshTimer: ReturnType<typeof setTimeout> | undefined;
 
   readonly onDidChangeTreeData = this.changeEmitter.event;
+  readonly onDidChangeVisibility = this.visibilityEmitter.event;
 
   constructor(
     private readonly projectService: ProjectService,
@@ -94,9 +96,20 @@ export class RunsTree
     );
   }
 
+  get visible(): boolean {
+    return this.view?.visible ?? false;
+  }
+
   attachView(view: vscode.TreeView<RunTreeNode>): void {
     this.view = view;
+    this.disposables.push(
+      view.onDidChangeVisibility(() => {
+        this.visibilityEmitter.fire(view.visible);
+        this.refresh();
+      }),
+    );
     this.updateView();
+    this.visibilityEmitter.fire(view.visible);
   }
 
   getTreeItem(element: RunTreeNode): vscode.TreeItem {
@@ -144,6 +157,7 @@ export class RunsTree
       disposable.dispose();
     }
     this.changeEmitter.dispose();
+    this.visibilityEmitter.dispose();
   }
 
   private scheduleRefresh(): void {

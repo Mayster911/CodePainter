@@ -42,11 +42,11 @@ export interface PaletteState {
   activeFile: PaletteFileState | null;
   allowedExtensions: string[];
   paintMode: boolean;
+  applyTagShortcut?: string;
   hasUnsavedData: boolean;
   canUndoPaint: boolean;
   canRedoPaint: boolean;
   canUndoBulkTag: boolean;
-  readOnlyWarning?: string;
 }
 
 export type HostToPalette =
@@ -67,7 +67,6 @@ const paletteToHostSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('initialize') }),
   z.object({ type: z.literal('openConfig') }),
   z.object({ type: z.literal('openSubfolder'), path: z.string() }),
-  z.object({ type: z.literal('retryLock') }),
 ]);
 
 export type PaletteToHost = z.infer<typeof paletteToHostSchema>;

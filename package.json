@@ -97,12 +97,6 @@
         "category": "Code Painter"
       },
       {
-        "command": "codepainter.restoreWriteAccess",
-        "icon": "$(edit-session)",
-        "title": "Restore Write Access",
-        "category": "Code Painter"
-      },
-      {
         "command": "codepainter.openConfig",
         "icon": "$(settings)",
         "title": "Open codepainter.yaml",
@@ -124,7 +118,7 @@
     "keybindings": [
       {
         "command": "codepainter.applyTag",
-        "key": "enter",
+        "key": "alt+enter",
         "when": "codepainter.paintMode && editorTextFocus && editorHasSelection"
       },
       {

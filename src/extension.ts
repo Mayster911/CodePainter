@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { DecorationRenderer } from './adapters/vscode/decoration-renderer';
 import { DocumentRegistry } from './adapters/vscode/document-registry';
-import { EditorLockService } from './adapters/vscode/editor-lock-service';
+import { KeybindingLabelService } from './adapters/vscode/keybinding-label';
 import { tagIconUri } from './adapters/vscode/tree-icons';
 import { EditTrackingController } from './controllers/edit-tracking-controller';
 import { FileEventController } from './controllers/file-event-controller';
@@ -63,7 +63,6 @@ export interface CodePainterApi {
   editTrackingController: EditTrackingController;
   fileEventController: FileEventController;
   statusBarController: StatusBarController;
-  editorLockService: EditorLockService;
   undoController: UndoController;
   previewController: PreviewController;
   paintController: PaintController;
@@ -96,7 +95,6 @@ function isUriLike(value: unknown): value is vscode.Uri {
 }
 
 let activeSaveCoordinator: SaveCoordinator | undefined;
-let activeEditorLock: EditorLockService | undefined;
 
 async function flushWithTimeout(
   coordinator: SaveCoordinator,
@@ -121,6 +119,7 @@ export async function activate(
   context: vscode.ExtensionContext,
 ): Promise<CodePainterApi> {
   const logger = new Logger(OUTPUT_CHANNEL_NAME);
+  const keybindingLabelService = new KeybindingLabelService(logger);
   const projectStore = new ProjectStore();
   const yamlRepository = new YamlRepository(logger);
   const projectService = new ProjectService(
@@ -175,7 +174,12 @@ export async function activate(
     activeTagService,
   );
   const paletteView = new PaletteView(context.extensionUri);
-  const editorLockService = new EditorLockService(logger);
+  const runsTree = new RunsTree(
+    projectService,
+    projectStore,
+    activePerspectiveService,
+    logger,
+  );
   const undoController = new UndoController(
     projectService,
     projectStore,
@@ -208,7 +212,7 @@ export async function activate(
     projectService,
     activePerspectiveService,
     paletteView,
-    editorLockService,
+    runsTree,
     previewController,
     logger,
   );
@@ -222,6 +226,7 @@ export async function activate(
     paintController,
     undoController,
     saveCoordinator,
+    () => keybindingLabelService.getApplyTagLabel(),
     logger,
   );
   const perspectiveEditorPanel = new PerspectiveEditorPanel(
@@ -233,12 +238,6 @@ export async function activate(
     projectStore,
     activePerspectiveService,
     saveCoordinator,
-    logger,
-  );
-  const runsTree = new RunsTree(
-    projectService,
-    projectStore,
-    activePerspectiveService,
     logger,
   );
   const yamlLinkProvider = new YamlLinkProvider(projectService);
@@ -254,7 +253,6 @@ export async function activate(
     fileEventController,
     statusBarController,
     paletteView,
-    editorLockService,
     undoController,
     previewController,
     paintModeController,
@@ -265,7 +263,6 @@ export async function activate(
     yamlLinkProvider,
   );
   activeSaveCoordinator = saveCoordinator;
-  activeEditorLock = editorLockService;
   logger.info(`Activating ${EXTENSION_ID}.`);
 
   const updatePerspectiveContext = (): void => {
@@ -433,12 +430,6 @@ export async function activate(
     vscode.commands.registerCommand(Commands.redoPaint, async () => {
       await paintController.redoPaint();
     }),
-    vscode.commands.registerCommand(Commands.restoreWriteAccess, async () => {
-      await editorLockService.restoreActive();
-    }),
-    vscode.commands.registerCommand(Commands.retryLock, async () => {
-      await paintModeController.retry();
-    }),
   );
 
   await applyInitialContextKeys();
@@ -459,7 +450,6 @@ export async function activate(
     editTrackingController,
     fileEventController,
     statusBarController,
-    editorLockService,
     undoController,
     previewController,
     paintController,
@@ -482,15 +472,6 @@ export async function deactivate(): Promise<void> {
       // Best effort; the host may already be tearing down.
     }
     activeSaveCoordinator = undefined;
-  }
-
-  if (activeEditorLock !== undefined) {
-    try {
-      await activeEditorLock.resetAllBestEffort();
-    } catch {
-      // Best effort; the host may already be tearing down.
-    }
-    activeEditorLock = undefined;
   }
 
   try {

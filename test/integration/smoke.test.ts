@@ -15,7 +15,6 @@ const EXPECTED_COMMANDS = [
   'codepainter.findRuns',
   'codepainter.tagUntaggedText',
   'codepainter.undoBulkTag',
-  'codepainter.restoreWriteAccess',
   'codepainter.openConfig',
   'codepainter.focusPalette',
   'codepainter.refresh',

@@ -48,6 +48,7 @@ export class PaletteController implements vscode.Disposable {
     private readonly paintController: PaintController,
     private readonly undoController: UndoController,
     private readonly saveCoordinator: SaveCoordinator,
+    private readonly resolveApplyTagShortcut: () => string | undefined,
     private readonly logger: Logger,
   ) {
     this.disposables.push(
@@ -132,11 +133,11 @@ export class PaletteController implements vscode.Disposable {
       activeFile,
       allowedExtensions: project?.fileExtensions ?? [],
       paintMode: this.paintMode.isActive(),
+      applyTagShortcut: this.resolveApplyTagShortcut(),
       hasUnsavedData: this.projectStore.isDirty(),
       canUndoPaint: this.undoController.canUndoCurrent(),
       canRedoPaint: this.undoController.canRedoCurrent(),
       canUndoBulkTag: false,
-      readOnlyWarning: this.paintMode.getLastError(),
     };
   }
 
@@ -193,9 +194,6 @@ export class PaletteController implements vscode.Disposable {
           break;
         case 'openSubfolder':
           await this.projectService.openSubfolder(parsed.message.path);
-          break;
-        case 'retryLock':
-          await this.paintMode.retry();
           break;
       }
     } catch (error) {

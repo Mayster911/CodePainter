@@ -115,19 +115,9 @@ select {
   opacity: 1;
 }
 
-.status-dot.warning {
-  background: var(--vscode-charts-yellow);
-  opacity: 1;
-}
-
 .status-title {
   font-weight: 600;
   line-height: 1.35;
-}
-
-.status-retry {
-  align-self: flex-start;
-  margin-top: 6px;
 }
 
 .section-label {

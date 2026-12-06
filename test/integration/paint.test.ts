@@ -76,7 +76,6 @@ interface ApiLike {
   paintModeController: {
     isActive(): boolean;
     refresh(): Promise<void>;
-    getLastError(): string | undefined;
   };
   renderController: {
     computeSpans(
@@ -184,19 +183,17 @@ function rangesFor(
 }
 
 async function settlePaintMode(instance: ApiLike, active: boolean): Promise<void> {
-  let lastError: string | undefined;
   for (let attempt = 0; attempt < 10; attempt += 1) {
     await instance.paintModeController.refresh();
     if (instance.paintModeController.isActive() === active) {
       return;
     }
-    lastError = instance.paintModeController.getLastError();
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
   assert.equal(
     instance.paintModeController.isActive(),
     active,
-    lastError ?? 'paint mode did not reach the expected state',
+    'paint mode did not reach the expected state',
   );
 }
 

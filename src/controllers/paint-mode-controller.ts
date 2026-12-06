@@ -1,22 +1,19 @@
 import * as vscode from 'vscode';
-import type { EditorLockService } from '../adapters/vscode/editor-lock-service';
 import type { ActivePerspectiveService } from '../services/active-perspective-service';
 import type { ProjectService } from '../services/project-service';
 import { ContextKeys } from '../shared/context-keys';
 import type { Logger } from '../shared/logging';
 import type { PaletteView } from '../ui/palette-view';
+import type { RunsTree } from '../ui/runs-tree';
 import type { PreviewController } from './preview-controller';
 
 /**
  * Owns the paint-mode state machine. Paint mode is active only while the
- * project is ready, a perspective is active, the palette is visible, and the
- * active editor is an eligible file. Entering locks the focused editor; any
- * lock failure keeps paint mode off (fail closed).
+ * project is ready, a perspective is active, the Code Painter activity
+ * container is visible, and the active editor is an eligible file.
  */
 export class PaintModeController implements vscode.Disposable {
   private active = false;
-  private lockFailed = false;
-  private lastError: string | undefined;
   private transitioning = false;
   private queued = false;
   private readonly changeEmitter = new vscode.EventEmitter<boolean>();
@@ -28,35 +25,22 @@ export class PaintModeController implements vscode.Disposable {
     private readonly projectService: ProjectService,
     private readonly activePerspective: ActivePerspectiveService,
     private readonly paletteView: PaletteView,
-    private readonly editorLock: EditorLockService,
+    private readonly runsTree: RunsTree,
     private readonly preview: PreviewController,
     private readonly logger: Logger,
   ) {
     this.disposables.push(
       paletteView.onDidChangeVisibility(() => void this.refresh()),
-      vscode.window.onDidChangeActiveTextEditor(() => {
-        this.clearLockError();
-        void this.refresh();
-      }),
-      activePerspective.onDidChange(() => {
-        this.clearLockError();
-        void this.refresh();
-      }),
-      projectService.onDidChange(() => {
-        this.clearLockError();
-        void this.refresh();
-      }),
+      runsTree.onDidChangeVisibility(() => void this.refresh()),
+      vscode.window.onDidChangeActiveTextEditor(() => void this.refresh()),
+      activePerspective.onDidChange(() => void this.refresh()),
+      projectService.onDidChange(() => void this.refresh()),
       vscode.workspace.onDidCloseTextDocument(() => void this.refresh()),
     );
   }
 
   isActive(): boolean {
     return this.active;
-  }
-
-  /** The most recent lock failure, shown as a palette warning. */
-  getLastError(): string | undefined {
-    return this.lastError;
   }
 
   /** Re-evaluate the state machine after any relevant change. */
@@ -77,18 +61,11 @@ export class PaintModeController implements vscode.Disposable {
     }
   }
 
-  /** Clear a previous lock failure and try again. */
-  async retry(): Promise<void> {
-    this.clearLockError();
-    await this.refresh();
-  }
-
   dispose(): void {
     for (const disposable of this.disposables) {
       disposable.dispose();
     }
     this.preview.clear();
-    this.editorLock.setPaintModeActive(false);
     void this.setContext(false);
     this.changeEmitter.dispose();
   }
@@ -103,38 +80,17 @@ export class PaintModeController implements vscode.Disposable {
 
     if (!desired && this.active) {
       await this.exit();
-      return;
-    }
-
-    if (desired && this.active) {
-      const editor = vscode.window.activeTextEditor;
-      if (editor === undefined) {
-        await this.exit();
-        return;
-      }
-
-      const locked = await this.editorLock.lock(editor);
-      if (!locked) {
-        this.lockFailed = true;
-        this.lastError =
-          'Code Painter could not make the editor read-only, so painting is disabled.';
-        await this.exit();
-        this.showLockError();
-      }
     }
   }
 
   private shouldPaint(): boolean {
-    if (this.lockFailed) {
-      return false;
-    }
     if (this.projectService.getState().kind !== 'ready') {
       return false;
     }
     if (this.activePerspective.getActivePerspective() === undefined) {
       return false;
     }
-    if (!this.paletteView.visible) {
+    if (!this.paletteView.visible && !this.runsTree.visible) {
       return false;
     }
     const editor = vscode.window.activeTextEditor;
@@ -145,25 +101,11 @@ export class PaintModeController implements vscode.Disposable {
   }
 
   private async enter(): Promise<void> {
-    const editor = vscode.window.activeTextEditor;
-    if (editor === undefined) {
+    if (vscode.window.activeTextEditor === undefined) {
       return;
     }
 
-    const locked = await this.editorLock.lock(editor);
-    if (!locked) {
-      this.lockFailed = true;
-      this.lastError =
-        'Code Painter could not make the editor read-only, so painting is disabled.';
-      await this.setContext(false);
-      this.showLockError();
-      this.fire();
-      return;
-    }
-
-    this.clearLockError();
     this.active = true;
-    this.editorLock.setPaintModeActive(true);
     await this.setContext(true);
     this.preview.refresh();
     this.logger.info('Paint mode entered.');
@@ -177,29 +119,9 @@ export class PaintModeController implements vscode.Disposable {
 
     this.active = false;
     this.preview.clear();
-    this.editorLock.setPaintModeActive(false);
-    await this.editorLock.unlockActive();
     await this.setContext(false);
     this.logger.info('Paint mode exited.');
     this.fire();
-  }
-
-  private clearLockError(): void {
-    this.lockFailed = false;
-    this.lastError = undefined;
-  }
-
-  private showLockError(): void {
-    void vscode.window
-      .showErrorMessage(
-        'Code Painter: could not make the editor read-only, so painting is disabled.',
-        'Retry',
-      )
-      .then((choice) => {
-        if (choice === 'Retry') {
-          void this.retry();
-        }
-      });
   }
 
   private async setContext(value: boolean): Promise<void> {
