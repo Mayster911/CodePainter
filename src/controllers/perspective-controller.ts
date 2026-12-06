@@ -1,5 +1,4 @@
 import * as vscode from 'vscode';
-import { comparePositions } from '../core/positions';
 import {
   NONE_TAG,
   pairKey,
@@ -10,6 +9,10 @@ import {
   type TagPair,
 } from '../core/types';
 import { generateUuidV4 } from '../model/ids';
+import {
+  findOverlapFiles,
+  keepOnlyTagInOverlaps,
+} from '../model/overlap-resolution';
 import type { ActivePerspectiveService } from '../services/active-perspective-service';
 import type { ProjectService, ProjectState } from '../services/project-service';
 import type { ProjectStore } from '../services/project-store';
@@ -68,31 +71,6 @@ function totalRuns(perspective: Perspective): number {
 
 function canonicalPair(a: string, b: string): TagPair {
   return a < b ? { a, b } : { a: b, b: a };
-}
-
-function overlaps(a: StoredRun, b: StoredRun): boolean {
-  return (
-    comparePositions(a.start, b.end) <= 0 &&
-    comparePositions(b.start, a.end) <= 0
-  );
-}
-
-function conflictFiles(
-  perspective: Perspective,
-  a: string,
-  b: string,
-): string[] {
-  const paths: string[] = [];
-  for (const [path, runs] of perspective.files) {
-    const first = runs.filter((run) => run.tagId === a);
-    const second = runs.filter((run) => run.tagId === b);
-    if (
-      first.some((left) => second.some((right) => overlaps(left, right)))
-    ) {
-      paths.push(path);
-    }
-  }
-  return paths.sort((left, right) => (left < right ? -1 : 1));
 }
 
 function describePaths(paths: readonly string[]): string {
@@ -538,11 +516,11 @@ export class PerspectiveController implements vscode.Disposable {
     return true;
   }
 
-  private removeOverlap(
+  private async removeOverlap(
     perspectiveId: string,
     rawA: string,
     rawB: string,
-  ): boolean {
+  ): Promise<boolean> {
     this.requireOverlapTags(perspectiveId, rawA, rawB);
     const perspective = this.requirePerspective(perspectiveId);
     const pair = canonicalPair(rawA, rawB);
@@ -555,19 +533,54 @@ export class PerspectiveController implements vscode.Disposable {
       return false;
     }
 
-    const conflicts = conflictFiles(perspective, pair.a, pair.b);
-    if (conflicts.length > 0) {
-      throw new Error(
-        `Code Painter: cannot remove this allowance while the tags overlap in ${describePaths(conflicts)}.`,
-      );
+    const conflicts = findOverlapFiles(perspective.files, pair.a, pair.b);
+    if (conflicts.length === 0) {
+      this.removePair(perspectiveId, key);
+      return true;
     }
 
+    const tagA = perspective.tags.find((tag) => tag.id === pair.a);
+    const tagB = perspective.tags.find((tag) => tag.id === pair.b);
+    const meaningA = tagA?.meaning ?? pair.a;
+    const meaningB = tagB?.meaning ?? pair.b;
+    const keepA = `Keep "${meaningA}"`;
+    const keepB = `Keep "${meaningB}"`;
+    const choice = await vscode.window.showWarningMessage(
+      `Runs of "${meaningA}" and "${meaningB}" overlap. Removing this allowance requires keeping only one tag there.`,
+      {
+        modal: true,
+        detail: `Overlaps found in ${describePaths(conflicts)}. Overlapping runs of the other tag will be deleted.`,
+      },
+      keepA,
+      keepB,
+      'Cancel',
+    );
+
+    if (choice !== keepA && choice !== keepB) {
+      return false;
+    }
+
+    const keepTagId = choice === keepA ? pair.a : pair.b;
+    const removeTagId = keepTagId === pair.a ? pair.b : pair.a;
+    this.projectStore.updatePerspective(perspectiveId, (draft) => {
+      draft.allowedTagOverlaps = draft.allowedTagOverlaps.filter(
+        (candidate) => pairKey(candidate.a, candidate.b) !== key,
+      );
+      draft.files = keepOnlyTagInOverlaps(
+        draft.files,
+        keepTagId,
+        removeTagId,
+      );
+    });
+    return true;
+  }
+
+  private removePair(perspectiveId: string, key: string): void {
     this.projectStore.updatePerspective(perspectiveId, (draft) => {
       draft.allowedTagOverlaps = draft.allowedTagOverlaps.filter(
         (candidate) => pairKey(candidate.a, candidate.b) !== key,
       );
     });
-    return true;
   }
 
   private requireOverlapTags(
