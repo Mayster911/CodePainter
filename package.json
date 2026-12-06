@@ -40,13 +40,11 @@
       },
       {
         "command": "codepainter.openPerspectiveEditor",
-        "icon": "$(multiple-windows)",
         "title": "Manage Perspectives",
         "category": "Code Painter"
       },
       {
         "command": "codepainter.switchPerspective",
-        "icon": "$(window-active)",
         "title": "Switch Perspective",
         "category": "Code Painter"
       },
@@ -65,7 +63,6 @@
       },
       {
         "command": "codepainter.save",
-        "icon": "$(save)",
         "title": "Save",
         "category": "Code Painter"
       },
@@ -177,21 +174,6 @@
     },
     "menus": {
       "view/title": [
-        {
-          "command": "codepainter.switchPerspective",
-          "when": "view == codepainter.palette",
-          "group": "navigation@1"
-        },
-        {
-          "command": "codepainter.openPerspectiveEditor",
-          "when": "view == codepainter.palette",
-          "group": "navigation@2"
-        },
-        {
-          "command": "codepainter.save",
-          "when": "view == codepainter.palette",
-          "group": "navigation@3"
-        },
         {
           "command": "codepainter.findRuns",
           "when": "view == codepainter.runs",
