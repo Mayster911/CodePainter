@@ -1,11 +1,17 @@
 import * as vscode from 'vscode';
 import { DecorationRenderer } from './adapters/vscode/decoration-renderer';
 import { DocumentRegistry } from './adapters/vscode/document-registry';
+import { EditorLockService } from './adapters/vscode/editor-lock-service';
 import { tagIconUri } from './adapters/vscode/tree-icons';
 import { EditTrackingController } from './controllers/edit-tracking-controller';
 import { FileEventController } from './controllers/file-event-controller';
+import { PaintController } from './controllers/paint-controller';
+import { PaintModeController } from './controllers/paint-mode-controller';
+import { PaletteController } from './controllers/palette-controller';
+import { PreviewController } from './controllers/preview-controller';
 import { RenderController } from './controllers/render-controller';
 import { StatusBarController } from './controllers/status-bar-controller';
+import { UndoController } from './controllers/undo-controller';
 import { NONE_TAG, type Project } from './core/types';
 import { serializeProject } from './model/serialize';
 import { ActivePerspectiveService } from './services/active-perspective-service';
@@ -19,19 +25,15 @@ import { Commands } from './shared/commands';
 import { ContextKeys } from './shared/context-keys';
 import { EXTENSION_ID, OUTPUT_CHANNEL_NAME } from './shared/constants';
 import { Logger } from './shared/logging';
-import { PaletteView, statusForProjectState } from './ui/palette-view';
+import { PaletteView } from './ui/palette-view';
 import { RunsTree } from './ui/runs-tree';
 
 /** Commands whose behavior arrives in later phases. */
 const PLACEHOLDER_COMMANDS: ReadonlyArray<readonly [string, string]> = [
   [Commands.openPerspectiveEditor, 'Manage Perspectives'],
-  [Commands.applyTag, 'Apply Tag to Selection'],
-  [Commands.undoPaint, 'Undo Paint'],
-  [Commands.redoPaint, 'Redo Paint'],
   [Commands.findRuns, 'Find Runs by Tag'],
   [Commands.tagUntaggedText, 'Tag untagged text'],
   [Commands.undoBulkTag, 'Undo Last Bulk Tag'],
-  [Commands.restoreWriteAccess, 'Restore Write Access'],
 ];
 
 const BOOLEAN_CONTEXT_KEYS = [
@@ -57,6 +59,13 @@ export interface CodePainterApi {
   editTrackingController: EditTrackingController;
   fileEventController: FileEventController;
   statusBarController: StatusBarController;
+  editorLockService: EditorLockService;
+  undoController: UndoController;
+  previewController: PreviewController;
+  paintController: PaintController;
+  paintModeController: PaintModeController;
+  paletteController: PaletteController;
+  paletteView: PaletteView;
   serializeProject(project: Project): string;
 }
 
@@ -79,6 +88,7 @@ function isUriLike(value: unknown): value is vscode.Uri {
 }
 
 let activeSaveCoordinator: SaveCoordinator | undefined;
+let activeEditorLock: EditorLockService | undefined;
 
 async function flushWithTimeout(
   coordinator: SaveCoordinator,
@@ -156,6 +166,55 @@ export async function activate(
     activePerspectiveService,
     activeTagService,
   );
+  const paletteView = new PaletteView(context.extensionUri);
+  const editorLockService = new EditorLockService(logger);
+  const undoController = new UndoController(
+    projectService,
+    projectStore,
+    activePerspectiveService,
+  );
+  let paintModeController: PaintModeController | undefined;
+  const previewController = new PreviewController(
+    projectService,
+    projectStore,
+    documentRegistry,
+    activePerspectiveService,
+    activeTagService,
+    decorationRenderer,
+    renderController,
+    () => paintModeController?.isActive() ?? false,
+    logger,
+  );
+  const paintController = new PaintController(
+    projectService,
+    projectStore,
+    documentRegistry,
+    activePerspectiveService,
+    activeTagService,
+    undoController,
+    previewController,
+    logger,
+  );
+  paintModeController = new PaintModeController(
+    projectService,
+    activePerspectiveService,
+    paletteView,
+    editorLockService,
+    previewController,
+    logger,
+  );
+  const paletteController = new PaletteController(
+    paletteView,
+    projectService,
+    projectStore,
+    activePerspectiveService,
+    activeTagService,
+    paintModeController,
+    paintController,
+    undoController,
+    saveCoordinator,
+    logger,
+  );
 
   context.subscriptions.push(
     logger,
@@ -167,8 +226,15 @@ export async function activate(
     editTrackingController,
     fileEventController,
     statusBarController,
+    paletteView,
+    editorLockService,
+    undoController,
+    previewController,
+    paintModeController,
+    paletteController,
   );
   activeSaveCoordinator = saveCoordinator;
+  activeEditorLock = editorLockService;
   logger.info(`Activating ${EXTENSION_ID}.`);
 
   const updatePerspectiveContext = (): void => {
@@ -184,26 +250,27 @@ export async function activate(
     projectService.onDidChange(updatePerspectiveContext),
   );
 
-  const paletteView = new PaletteView(context.extensionUri);
+  const updateSelectionContext = (): void => {
+    const editor = vscode.window.activeTextEditor;
+    const hasSelection =
+      editor?.selections.some((selection) => !selection.isEmpty) ?? false;
+    void vscode.commands.executeCommand(
+      'setContext',
+      ContextKeys.hasSelection,
+      hasSelection,
+    );
+  };
+  context.subscriptions.push(
+    vscode.window.onDidChangeTextEditorSelection(updateSelectionContext),
+    vscode.window.onDidChangeActiveTextEditor(updateSelectionContext),
+  );
+
   context.subscriptions.push(
     vscode.window.registerWebviewViewProvider(
       PaletteView.viewType,
       paletteView,
       { webviewOptions: { retainContextWhenHidden: true } },
     ),
-  );
-
-  const updatePalette = (): void => {
-    paletteView.setStatus(
-      statusForProjectState(
-        projectService.getState(),
-        projectStore.isDirty(),
-      ),
-    );
-  };
-  context.subscriptions.push(
-    projectService.onDidChange(updatePalette),
-    projectStore.onDidChange(updatePalette),
   );
 
   const runsTree = new RunsTree();
@@ -321,16 +388,26 @@ export async function activate(
         'Code Painter: run navigation is not implemented yet.',
       );
     }),
-    vscode.commands.registerCommand(Commands.retryLock, () => {
-      void vscode.window.showInformationMessage(
-        'Code Painter: retrying the paint-mode lock is not implemented yet.',
-      );
+    vscode.commands.registerCommand(Commands.applyTag, async () => {
+      await paintController.applyTag();
+    }),
+    vscode.commands.registerCommand(Commands.undoPaint, async () => {
+      await paintController.undoPaint();
+    }),
+    vscode.commands.registerCommand(Commands.redoPaint, async () => {
+      await paintController.redoPaint();
+    }),
+    vscode.commands.registerCommand(Commands.restoreWriteAccess, async () => {
+      await editorLockService.restoreActive();
+    }),
+    vscode.commands.registerCommand(Commands.retryLock, async () => {
+      await paintModeController.retry();
     }),
   );
 
   await applyInitialContextKeys();
   await projectService.discover();
-  updatePalette();
+  await paintModeController.refresh();
   updatePerspectiveContext();
   logger.info('Activation complete.');
 
@@ -346,6 +423,13 @@ export async function activate(
     editTrackingController,
     fileEventController,
     statusBarController,
+    editorLockService,
+    undoController,
+    previewController,
+    paintController,
+    paintModeController,
+    paletteController,
+    paletteView,
     serializeProject,
   };
 }
@@ -358,6 +442,15 @@ export async function deactivate(): Promise<void> {
       // Best effort; the host may already be tearing down.
     }
     activeSaveCoordinator = undefined;
+  }
+
+  if (activeEditorLock !== undefined) {
+    try {
+      await activeEditorLock.resetAllBestEffort();
+    } catch {
+      // Best effort; the host may already be tearing down.
+    }
+    activeEditorLock = undefined;
   }
 
   try {

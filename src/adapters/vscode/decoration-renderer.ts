@@ -17,6 +17,9 @@ interface DecorationEntry {
  */
 export class DecorationRenderer implements vscode.Disposable {
   private readonly entries = new Map<TagId, DecorationEntry>();
+  private outline:
+    | { key: string; type: vscode.TextEditorDecorationType }
+    | undefined;
 
   render(
     editor: vscode.TextEditor,
@@ -55,6 +58,37 @@ export class DecorationRenderer implements vscode.Disposable {
     for (const entry of this.entries.values()) {
       editor.setDecorations(entry.type, []);
     }
+    this.clearPreviewOutline(editor);
+  }
+
+  /**
+   * Outline the current selection while the hypothetical preview is shown.
+   * Recreates the decoration type only when the color or style changes.
+   */
+  setPreviewOutline(
+    editor: vscode.TextEditor,
+    ranges: readonly vscode.Range[],
+    color: string,
+    dashed: boolean,
+  ): void {
+    const key = `${dashed ? 'dashed' : 'solid'}:${color}`;
+    if (this.outline === undefined || this.outline.key !== key) {
+      this.outline?.type.dispose();
+      this.outline = {
+        key,
+        type: vscode.window.createTextEditorDecorationType({
+          border: `2px ${dashed ? 'dashed' : 'solid'} ${color}`,
+          borderRadius: '2px',
+        }),
+      };
+    }
+    editor.setDecorations(this.outline.type, ranges);
+  }
+
+  clearPreviewOutline(editor: vscode.TextEditor): void {
+    if (this.outline !== undefined) {
+      editor.setDecorations(this.outline.type, []);
+    }
   }
 
   /** Dispose all types, removing their decorations from every editor. */
@@ -63,6 +97,8 @@ export class DecorationRenderer implements vscode.Disposable {
       entry.type.dispose();
     }
     this.entries.clear();
+    this.outline?.type.dispose();
+    this.outline = undefined;
   }
 
   private typeFor(tag: Tag): vscode.TextEditorDecorationType {

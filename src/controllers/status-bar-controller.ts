@@ -55,7 +55,7 @@ export class StatusBarController implements vscode.Disposable {
     this.item.text =
       tag === undefined
         ? `$(paintcan) ${perspective.name}`
-        : `$(paintcan) ${perspective.name} — ${tag.meaning}`;
+        : `$(paintcan) ${perspective.name} · ${tag.meaning}`;
     this.item.show();
   }
 
