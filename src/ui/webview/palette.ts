@@ -221,33 +221,27 @@ function renderReady(state: PaletteState): HTMLElement {
 
 function renderStatus(state: PaletteState): HTMLElement {
   const status = element('div', 'paint-status');
+  const line = element('div', 'status-line');
   const dot = element('span', 'status-dot');
   const title = element('div', 'status-title');
-  const hint = element('div', 'status-hint');
 
   if (state.paintMode) {
     dot.classList.add('active');
     title.textContent = `Painting with ${tagMeaning(state)}`;
-    hint.textContent = 'Select text, then press Enter.';
   } else if (state.readOnlyWarning !== undefined) {
     dot.classList.add('warning');
     title.textContent = 'Painting is paused';
-    hint.textContent = state.readOnlyWarning;
   } else if (state.activeFile === null) {
     title.textContent = 'Open a text file to paint.';
   } else if (!state.activeFile.eligible) {
     title.textContent = 'Not eligible';
-    hint.textContent = `Allowed extensions: ${state.allowedExtensions.join(', ')}`;
   } else {
     title.textContent = 'Painting is off';
-    hint.textContent =
-      'Open the palette and focus an eligible editor to paint.';
   }
 
-  status.append(dot, title);
-  if (hint.textContent !== '') {
-    status.append(hint);
-  }
+  line.append(dot, title);
+  status.append(line);
+
   if (!state.paintMode && state.readOnlyWarning !== undefined) {
     status.append(
       action('Retry', 'action-button status-retry', () => {

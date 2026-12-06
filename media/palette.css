@@ -95,10 +95,16 @@ select {
   background: var(--vscode-editorWidget-background);
 }
 
+.status-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .status-dot {
+  flex: 0 0 auto;
   width: 7px;
   height: 7px;
-  margin-bottom: 3px;
   border-radius: 50%;
   background: var(--vscode-descriptionForeground);
   opacity: 0.5;
@@ -117,11 +123,6 @@ select {
 .status-title {
   font-weight: 600;
   line-height: 1.35;
-}
-
-.status-hint {
-  opacity: 0.8;
-  line-height: 1.4;
 }
 
 .status-retry {
