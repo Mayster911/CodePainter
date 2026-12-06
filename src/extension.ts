@@ -46,8 +46,6 @@ const BOOLEAN_CONTEXT_KEYS = [
   ContextKeys.eligibleFile,
   ContextKeys.hasSelection,
   ContextKeys.hasUnsavedData,
-  ContextKeys.canUndoPaint,
-  ContextKeys.canRedoPaint,
   ContextKeys.canUndoBulkTag,
 ] as const;
 

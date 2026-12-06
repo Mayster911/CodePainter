@@ -5,8 +5,6 @@ export const ContextKeys = {
   eligibleFile: 'codepainter.eligibleFile',
   hasSelection: 'codepainter.hasSelection',
   hasUnsavedData: 'codepainter.hasUnsavedData',
-  canUndoPaint: 'codepainter.canUndoPaint',
-  canRedoPaint: 'codepainter.canRedoPaint',
   canUndoBulkTag: 'codepainter.canUndoBulkTag',
 } as const;
 

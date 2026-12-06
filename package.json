@@ -122,21 +122,6 @@
         "when": "codepainter.paintMode && editorTextFocus && editorHasSelection"
       },
       {
-        "command": "codepainter.undoPaint",
-        "key": "ctrl+z",
-        "when": "codepainter.paintMode && editorTextFocus"
-      },
-      {
-        "command": "codepainter.redoPaint",
-        "key": "ctrl+shift+z",
-        "when": "codepainter.paintMode && editorTextFocus"
-      },
-      {
-        "command": "codepainter.redoPaint",
-        "key": "ctrl+y",
-        "when": "codepainter.paintMode && editorTextFocus && (isWindows || isLinux)"
-      },
-      {
         "command": "codepainter.save",
         "key": "ctrl+s",
         "when": "codepainter.paintMode && editorTextFocus"

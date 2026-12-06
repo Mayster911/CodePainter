@@ -4,7 +4,6 @@ import { UndoStack } from '../core/undo';
 import type { ActivePerspectiveService } from '../services/active-perspective-service';
 import type { ProjectService } from '../services/project-service';
 import type { ProjectChange, ProjectStore } from '../services/project-store';
-import { ContextKeys } from '../shared/context-keys';
 
 function keyFor(perspectiveId: string, path: string): string {
   return `${perspectiveId}\u0000${path}`;
@@ -19,9 +18,9 @@ function cloneRuns(runs: readonly StoredRun[]): StoredRun[] {
 }
 
 /**
- * Per-perspective, per-file paint undo/redo stacks. The stack key is
- * `${perspectiveId}\0${relativePath}` and only the current file's availability
- * is mirrored into the `canUndoPaint`/`canRedoPaint` context keys.
+ * Per-perspective, per-file paint undo/redo stacks. This history is separate
+ * from the text editor's native undo stack because painting changes metadata,
+ * not document text.
  */
 export class UndoController implements vscode.Disposable {
   private readonly stacks = new Map<string, UndoStack<StoredRun[]>>();
@@ -36,14 +35,8 @@ export class UndoController implements vscode.Disposable {
     private readonly activePerspective: ActivePerspectiveService,
   ) {
     this.disposables.push(
-      vscode.window.onDidChangeActiveTextEditor(() =>
-        this.updateContextKeys(),
-      ),
-      activePerspective.onDidChange(() => this.updateContextKeys()),
-      projectService.onDidChange(() => this.updateContextKeys()),
       projectStore.onDidChange((change) => this.handleStoreChange(change)),
     );
-    this.updateContextKeys();
   }
 
   canUndo(perspectiveId: string, path: string): boolean {
@@ -75,7 +68,6 @@ export class UndoController implements vscode.Disposable {
     previous: readonly StoredRun[],
   ): void {
     this.stackFor(perspectiveId, path).push(cloneRuns(previous));
-    this.updateContextKeys();
     this.changeEmitter.fire();
   }
 
@@ -87,7 +79,6 @@ export class UndoController implements vscode.Disposable {
     const previous = this.stackFor(perspectiveId, path).undo(
       cloneRuns(current),
     );
-    this.updateContextKeys();
     this.changeEmitter.fire();
     return previous === undefined ? undefined : cloneRuns(previous);
   }
@@ -98,7 +89,6 @@ export class UndoController implements vscode.Disposable {
     current: readonly StoredRun[],
   ): StoredRun[] | undefined {
     const next = this.stackFor(perspectiveId, path).redo(cloneRuns(current));
-    this.updateContextKeys();
     this.changeEmitter.fire();
     return next === undefined ? undefined : cloneRuns(next);
   }
@@ -113,7 +103,6 @@ export class UndoController implements vscode.Disposable {
       }
     }
     if (changed) {
-      this.updateContextKeys();
       this.changeEmitter.fire();
     }
   }
@@ -123,7 +112,6 @@ export class UndoController implements vscode.Disposable {
       return;
     }
     this.stacks.clear();
-    this.updateContextKeys();
     this.changeEmitter.fire();
   }
 
@@ -169,25 +157,6 @@ export class UndoController implements vscode.Disposable {
     return { perspectiveId: perspective.id, path };
   }
 
-  private updateContextKeys(): void {
-    const canUndo = this.canUndoCurrent();
-    const canRedo = this.canRedoCurrent();
-    void Promise.all([
-      vscode.commands.executeCommand(
-        'setContext',
-        ContextKeys.canUndoPaint,
-        canUndo,
-      ),
-      vscode.commands.executeCommand(
-        'setContext',
-        ContextKeys.canRedoPaint,
-        canRedo,
-      ),
-    ]).catch(() => {
-      // The host may be shutting down.
-    });
-  }
-
   private handleStoreChange(change: ProjectChange): void {
     if (
       change.source === 'load' ||
@@ -204,9 +173,6 @@ export class UndoController implements vscode.Disposable {
       } else {
         this.clearAll();
       }
-      return;
     }
-
-    this.updateContextKeys();
   }
 }
