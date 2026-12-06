@@ -3,6 +3,8 @@ dist/
 out/
 coverage/
 .vscode-test/
+src/**/*.js
+src/**/*.js.map
 *.vsix
 *.log
 .DS_Store

@@ -70,6 +70,16 @@ function assertLine(snapshot: TextSnapshot, line: number): void {
   }
 }
 
+/** Compare two model positions in document order. */
+export function comparePositions(a: Position, b: Position): number {
+  return a.line - b.line || a.column - b.column;
+}
+
+/** Whether two model positions address the same code unit. */
+export function positionsEqual(a: Position, b: Position): boolean {
+  return a.line === b.line && a.column === b.column;
+}
+
 /** 0-based offset of the first code unit of 1-based `line`. */
 export function lineStart(snapshot: TextSnapshot, line: number): number {
   assertLine(snapshot, line);

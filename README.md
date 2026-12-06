@@ -1,11 +1,11 @@
-# CodePainter
+# Code Painter
 
 Tag ranges of text in your workspace and render them as colored blocks.
 
 ## Planned workflow
 
 1. Open your workspace in Visual Studio Code.
-2. Open the **CodePainter** activity-bar container and pick a perspective and tag.
+2. Open the **Code Painter** activity-bar container and pick a perspective and tag.
 3. Select text in an eligible file; the editor becomes read-only while you paint.
 4. Press **Enter** to apply the active tag to the selection.
 5. Save with **Ctrl+S**; metadata and tagged text runs are stored in `codepainter.yaml` in the workspace root.

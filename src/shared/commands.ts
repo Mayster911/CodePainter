@@ -12,7 +12,6 @@ export const Commands = {
   undoBulkTag: 'codepainter.undoBulkTag',
   restoreWriteAccess: 'codepainter.restoreWriteAccess',
   openConfig: 'codepainter.openConfig',
-  reloadConfig: 'codepainter.reloadConfig',
   focusPalette: 'codepainter.focusPalette',
   refresh: 'codepainter.refresh',
   revealRun: 'codepainter.revealRun',

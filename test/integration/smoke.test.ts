@@ -17,12 +17,11 @@ const EXPECTED_COMMANDS = [
   'codepainter.undoBulkTag',
   'codepainter.restoreWriteAccess',
   'codepainter.openConfig',
-  'codepainter.reloadConfig',
   'codepainter.focusPalette',
   'codepainter.refresh',
 ];
 
-suite('CodePainter Phase 0 scaffold', () => {
+suite('Code Painter Phase 0 scaffold', () => {
   test('activates and registers the contributed commands', async () => {
     const extension = vscode.extensions.getExtension(EXTENSION_ID);
     assert.ok(extension, `extension ${EXTENSION_ID} should be discoverable`);
@@ -34,6 +33,11 @@ suite('CodePainter Phase 0 scaffold', () => {
     for (const id of EXPECTED_COMMANDS) {
       assert.ok(commands.includes(id), `missing command: ${id}`);
     }
+    assert.equal(
+      commands.includes('codepainter.reloadConfig'),
+      false,
+      'the manual reload command should not exist',
+    );
 
     // Focus commands are generated for contributed views.
     assert.ok(

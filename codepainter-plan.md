@@ -1,7 +1,7 @@
-# CodePainter — Frozen Contracts & Phased Implementation Plan
+# Code Painter — Frozen Contracts & Phased Implementation Plan
 
 Status: **contracts frozen for implementation**.  
-Workspace: `D:\VibeCoding\CodePainter` (single-folder VS Code extension).  
+Workspace: `D:\VibeCoding\Code Painter` (single-folder VS Code extension).  
 No implementation exists yet; this document is the source of truth until the first build.
 
 ---
@@ -35,7 +35,7 @@ No implementation exists yet; this document is the source of truth until the fir
     - keep existing tags that are allowed to overlap with it,
     - remove existing tags that are not allowed,
     - add the active tag over the selection.
-11. Opening the CodePainter activity-bar container enters paint mode immediately:
+11. Opening the Code Painter activity-bar container enters paint mode immediately:
     - the focused eligible editor becomes read-only for the session,
     - mouse drag and Shift+Arrow both create a selection,
     - the selection previews the exact result of applying the active tag,
@@ -44,7 +44,7 @@ No implementation exists yet; this document is the source of truth until the fir
 12. Paint mode exits when the palette view is hidden/collapsed, when an ineligible editor is focused, or when no perspective is active. Colors remain while a perspective is active.
 13. Undo/redo is per file and per perspective, in memory for the session. Ctrl+Z / Ctrl+Shift+Z (Ctrl+Y on Windows) operate on paint data while in paint mode.
 14. Ctrl+S saves painted runs (and the active document if dirty). Paints also flush on eligible-file save and best-effort on shutdown.
-15. `CodePainter: Tag untagged text` scans every eligible project file for the active perspective and writes explicit runs of a user-chosen tag over every untagged span. It warns, shows cancellable progress, saves at the end, and offers a one-shot undo.
+15. `Code Painter: Tag untagged text` scans every eligible project file for the active perspective and writes explicit runs of a user-chosen tag over every untagged span. It warns, shows cancellable progress, saves at the end, and offers a one-shot undo.
 16. No Git integration, no merge driver, no run IDs, no default tag, no brush cursor, no whole-line mode.
 17. UI and decoration rendering are verified manually; core logic is unit-tested.
 
@@ -374,8 +374,8 @@ The operation is atomic across the perspective:
 - Paints also flush when an eligible document is saved (debounced 200 ms), and best-effort in `deactivate` with a 2-second timeout.
 - If `codepainter.yaml` is open and dirty, saving is blocked with a clear error. The user must save or revert the YAML first.
 - If the YAML is open and clean, write through a `WorkspaceEdit` replacing the full document, then save it. If it is not open, write atomically via a temp file + rename where the file system supports it; otherwise fall back to a direct full write and warn if the write is not atomic.
-- A `FileSystemWatcher` reloads the config after external changes when there is no unsaved data. With unsaved data, show a conflict warning and keep memory; a `CodePainter: Reload from Disk` command discards in-memory changes after confirmation.
-- A config that becomes invalid externally while there are unsaved paints keeps the last valid in-memory project and shows a warning; it does not discard the paints.
+- A `FileSystemWatcher` compares the on-disk text with the last text read or written. When it differs, the extension reloads `codepainter.yaml` immediately. Unsaved in-memory changes are replaced; the user is warned. There is no manual **Reload from Disk** command.
+- A config that becomes invalid externally is loaded as `invalid-config` immediately. Unsaved paints are discarded because the on-disk file is the source of truth.
 
 ## 3. VS Code integration contracts
 
@@ -400,10 +400,10 @@ Rules:
 - Single folder:
   - Root config present → load it. `ready` even if nested configs also exist; the palette shows a nested warning.
   - Root config missing, nested configs found → `nested-config`. Offer **Open Subfolder**.
-  - Root config missing, no nested → `no-config`. Offer **Initialize CodePainter**.
+  - Root config missing, no nested → `no-config`. Offer **Initialize Code Painter**.
   - Root config invalid → `invalid-config` with parser details.
 - Watch the root config for create/change/delete; watch for nested configs at startup and on config-file create events.
-- Initialization creates `codepainter.yaml` with `version: 1`, a starter extension list, and one `Review` perspective (`No Tag`, `Not reviewed`, `Reviewed`, no overlaps). The starter list is a constant and is editable. Initialization refuses to overwrite an existing config.
+- Initialization creates `codepainter.yaml` with `version: 1` and a starter extension list. The starter list is a constant and is editable. Initialization refuses to overwrite an existing config.
 - `fileExtensions` changing re-evaluates eligibility. Runs for now-ineligible files remain in YAML but are not rendered or navigated. The active editor becoming ineligible exits paint mode.
 - The config file is never eligible itself.
 - Eligibility of an open document requires all of: the document URI has the same scheme as the workspace folder (local `file` or a remote/virtual workspace scheme), the path is inside the root (`path.relative(root.fsPath, file.fsPath)` does not start with `..`), the final segment after the last `.` matches an allowed extension, and the file is not the root config.
@@ -464,7 +464,7 @@ These are resource-scoped and act on the active editor. `EditorLockService` ther
 - Locks the focused eligible editor when paint mode starts or when the active editor changes while paint mode is on.
 - On paint-mode exit, resets the currently active editor if it is locked; all other locked URIs go into `pendingUnlock`.
 - A persistent `onDidChangeActiveTextEditor` listener resets a pending-unlock URI as soon as it becomes active and paint mode is off.
-- `CodePainter: Restore Write Access` resets the active editor and leaves pending URIs to be reset on focus.
+- `Code Painter: Restore Write Access` resets the active editor and leaves pending URIs to be reset on focus.
 - `deactivate` best-effort resets the active editor.
 - A window reload always clears session read-only state, so stale locks cannot survive a restart.
 - If the built-in command is unavailable or fails, paint mode fails closed (no painting) with a clear error and a Retry action.
@@ -476,21 +476,20 @@ All command IDs are prefixed `codepainter.`.
 
 | Command ID | Title | When |
 |---|---|---|
-| `codepainter.initialize` | CodePainter: Initialize Project | `codepainter.projectState == 'no-config'` |
-| `codepainter.openPerspectiveEditor` | CodePainter: Manage Perspectives | project ready |
-| `codepainter.switchPerspective` | CodePainter: Switch Perspective | project ready |
-| `codepainter.selectTag` | CodePainter: Select Tag | perspective active |
-| `codepainter.applyTag` | CodePainter: Apply Tag to Selection | `paintMode && editorTextFocus && editorHasSelection` |
-| `codepainter.save` | CodePainter: Save | `paintMode && editorTextFocus` |
-| `codepainter.undoPaint` | CodePainter: Undo Paint | `paintMode && editorTextFocus && canUndoPaint` |
-| `codepainter.redoPaint` | CodePainter: Redo Paint | `paintMode && editorTextFocus && canRedoPaint` |
-| `codepainter.findRuns` | CodePainter: Find Runs by Tag | perspective active |
-| `codepainter.tagUntaggedText` | CodePainter: Tag untagged text | perspective active |
-| `codepainter.undoBulkTag` | CodePainter: Undo Last Bulk Tag | `canUndoBulkTag` |
-| `codepainter.restoreWriteAccess` | CodePainter: Restore Write Access | always |
-| `codepainter.openConfig` | CodePainter: Open codepainter.yaml | config exists |
-| `codepainter.reloadConfig` | CodePainter: Reload from Disk | config exists |
-| `codepainter.focusPalette` | CodePainter: Focus Palette | always |
+| `codepainter.initialize` | Code Painter: Initialize Project | `codepainter.projectState == 'no-config'` |
+| `codepainter.openPerspectiveEditor` | Code Painter: Manage Perspectives | project ready |
+| `codepainter.switchPerspective` | Code Painter: Switch Perspective | project ready |
+| `codepainter.selectTag` | Code Painter: Select Tag | perspective active |
+| `codepainter.applyTag` | Code Painter: Apply Tag to Selection | `paintMode && editorTextFocus && editorHasSelection` |
+| `codepainter.save` | Code Painter: Save | `paintMode && editorTextFocus` |
+| `codepainter.undoPaint` | Code Painter: Undo Paint | `paintMode && editorTextFocus && canUndoPaint` |
+| `codepainter.redoPaint` | Code Painter: Redo Paint | `paintMode && editorTextFocus && canRedoPaint` |
+| `codepainter.findRuns` | Code Painter: Find Runs by Tag | perspective active |
+| `codepainter.tagUntaggedText` | Code Painter: Tag untagged text | perspective active |
+| `codepainter.undoBulkTag` | Code Painter: Undo Last Bulk Tag | `canUndoBulkTag` |
+| `codepainter.restoreWriteAccess` | Code Painter: Restore Write Access | always |
+| `codepainter.openConfig` | Code Painter: Open codepainter.yaml | config exists |
+| `codepainter.focusPalette` | Code Painter: Focus Palette | always |
 | `codepainter.revealRun` | (internal) Reveal Run | internal |
 | `codepainter.openSubfolder` | (internal) Open Subfolder | internal |
 | `codepainter.retryLock` | (internal) Retry Paint Mode Lock | internal |
@@ -596,7 +595,7 @@ Palette layout:
 - The footer shows the active file and eligibility, or the ineligible reason.
 - States:
   - no folder / multi-root: message.
-  - no config: **Initialize CodePainter**.
+  - no config: **Initialize Code Painter**.
   - nested config: warning + **Open Subfolder**.
   - invalid config: error + **Open codepainter.yaml**.
   - no perspective: perspective picker + **Manage Perspectives**.
@@ -690,8 +689,8 @@ Flow:
    > This will scan **N eligible files** and add explicit “<tag>” runs for every untagged span in this perspective. This can be slow and can substantially increase the size of `codepainter.yaml`.
    > **[Continue] [Cancel]**
 4. If any eligible open document is dirty, warn and offer **Save and Continue**; save them first so stored positions match disk. If saving fails, cancel.
-5. Capture `perspectiveId`, `tagId`, and a project revision. Set an internal `bulkRunning` flag that rejects paint/undo/bulk commands with "CodePainter: bulk tagging is running" until the command finishes.
-6. Run `withProgress({ location: Notification, title: 'CodePainter: Tagging untagged text', cancellable: true })`.
+5. Capture `perspectiveId`, `tagId`, and a project revision. Set an internal `bulkRunning` flag that rejects paint/undo/bulk commands with "Code Painter: bulk tagging is running" until the command finishes.
+6. Run `withProgress({ location: Notification, title: 'Code Painter: Tagging untagged text', cancellable: true })`.
    - Process files in batches (20 at a time) and yield between batches.
    - Read each file with `workspace.openTextDocument(uri)` so VS Code handles encoding; read `document.getText()` and record its `version` if it is already open.
    - Compute the complement and add runs. Track file/span counts.
@@ -732,7 +731,7 @@ Capabilities:
 `StatusBarController` shows an item when a perspective is active:
 
 - Text: `$(paintcan) <perspective name> · <active tag meaning>`
-- Tooltip: "CodePainter — click to open the palette."
+- Tooltip: "Code Painter — click to open the palette."
 - Command: `codepainter.focusPalette`.
 - It does not attempt arbitrary tag colors; the palette is the color reference.
 - Hidden when no perspective is active.
@@ -845,7 +844,7 @@ interface EditorLockService {
 
 Package manifest essentials:
 
-- `"name": "codepainter"`, `"displayName": "CodePainter"`, `"version": "0.1.0"`, `"license": "MIT"`.
+- `"name": "codepainter"`, `"displayName": "Code Painter"`, `"version": "0.1.0"`, `"license": "MIT"`.
 - `"publisher": "codepainter"` placeholder.
 - `"engines": { "vscode": "^1.90.0" }`.
 - `"main": "./dist/extension.js"`.
@@ -895,7 +894,7 @@ Tooling:
 ### Integration tests (extension host, fixture workspace)
 
 - Activation states: no folder, multi-root, no config, nested config, invalid config, ready.
-- Initialize writes the starter config; loading it yields the Review perspective.
+- Initialize writes the starter config with no perspectives; loading it yields an empty project.
 - Commands are registered and guarded by context.
 - Apply tag: set a selection, execute `codepainter.applyTag`, assert the YAML runs and decorations via the store/repository.
 - Undo/redo commands update the YAML.
@@ -928,7 +927,7 @@ Exit criteria:
 
 - `npm run compile` succeeds.
 - The extension host launches in the test fixture.
-- The CodePainter activity-bar icon and two empty views appear.
+- The Code Painter activity-bar icon and two empty views appear.
 - `npm run test:unit` runs (zero tests allowed at this point).
 
 ### Phase 1 — Core domain and operations
@@ -974,7 +973,7 @@ Tasks:
    - single-folder detection,
    - root/nested config detection,
    - invalid-config state,
-   - initialization with the starter Review perspective,
+   - initialization with the starter extension list and no perspectives,
    - config watcher and reload.
 6. Implement `services/save-coordinator.ts` and dirty tracking.
 7. Add unit tests for schema, round-trip, normalization, and path handling.
@@ -1033,7 +1032,7 @@ Tasks:
 
 Exit criteria:
 
-- Opening the CodePainter container enters paint mode and locks the focused eligible editor.
+- Opening the Code Painter container enters paint mode and locks the focused eligible editor.
 - Mouse and Shift+Arrow both show the exact preview; Enter applies; selection remains.
 - No Tag erases to transparent; whitespace inheritance works.
 - Switching tags with a selection updates the preview; clicking a tag returns focus to the editor.
@@ -1098,14 +1097,14 @@ Exit criteria:
 Tasks:
 
 1. Harden error paths:
-   - invalid config while paints are unsaved,
-   - external YAML conflict,
+   - invalid config after an automatic reload,
+   - external YAML changes replacing unsaved paints,
    - YAML open/dirty save block,
    - read-only command failure,
    - file read/write failures,
    - deleted files during bulk,
    - stale/out-of-bounds runs.
-2. Add the `Reload from Disk` command and conflict warnings.
+2. Cover automatic external reload with integration tests.
 3. Add the nested-config warning and Open Subfolder flow.
 4. Add logging for load/save/bulk/errors; do not log full file contents.
 5. Review performance with a large file and a 100+ file fixture; log a warning above 5,000 runs.
@@ -1145,7 +1144,7 @@ Exit criteria:
 
 ### Painting
 
-- [ ] Opening the CodePainter container locks the active editor.
+- [ ] Opening the Code Painter container locks the active editor.
 - [ ] Typing/paste is blocked while painting.
 - [ ] Mouse drag creates a selection and previews the tag.
 - [ ] Shift+Arrow creates a selection and the same preview.
@@ -1175,7 +1174,7 @@ Exit criteria:
 - [ ] Rename/delete a file updates the YAML after save.
 - [ ] Config open and dirty blocks save with a clear message.
 - [ ] Config open and clean saves without stale editor content.
-- [ ] External config edit reloads when clean and warns when dirty.
+- [ ] External config edits reload automatically; unsaved paints are replaced with a warning.
 
 ### Runs tree, links, find
 
@@ -1233,7 +1232,7 @@ Exit criteria:
 | Whole-document decorations are expensive for huge run counts. | v1 renders all; log above 5,000 runs; visible-range clipping is a later optimization. |
 | Bulk command scans/writes many files and can produce a large YAML. | Explicit warning with file count, cancellable progress, batching, atomic apply, one-shot undo, auto-save. |
 | External on-disk edits are not tracked. | Only live open-document edits are supported; whole-file replacements warn; user can repaint. |
-| YAML open/dirty conflicts. | Block save with a clear message; WorkspaceEdit when clean; external-change warnings; Reload from Disk. |
+| YAML open/dirty conflicts. | Block save with a clear message; WorkspaceEdit when clean; automatic watcher reload from the last-read state. |
 | Surrogate pairs can be split by ranges. | Positions are UTF-16 code units like VS Code; tests cover conversion; no visual half-character issue in practice. |
 | Tag/overlap edits can invalidate existing runs. | Structural edits clear undo stacks; overlap removal is blocked while conflicts exist; tag deletion confirms and removes runs. |
 | No Git repair/merge driver. | Out of scope by decision. The YAML is a normal file; users may version it themselves. |

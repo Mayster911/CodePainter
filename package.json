@@ -36,97 +36,91 @@
         "command": "codepainter.initialize",
         "icon": "$(new-session)",
         "title": "Initialize Project",
-        "category": "CodePainter"
+        "category": "Code Painter"
       },
       {
         "command": "codepainter.openPerspectiveEditor",
         "icon": "$(multiple-windows)",
         "title": "Manage Perspectives",
-        "category": "CodePainter"
+        "category": "Code Painter"
       },
       {
         "command": "codepainter.switchPerspective",
         "icon": "$(window-active)",
         "title": "Switch Perspective",
-        "category": "CodePainter"
+        "category": "Code Painter"
       },
       {
         "command": "codepainter.selectTag",
         "icon": "$(cursor)",
         "title": "Select Tag",
-        "category": "CodePainter"
+        "category": "Code Painter"
       },
       {
         "command": "codepainter.applyTag",
         "icon": "$(tag)",
         "title": "Apply Tag to Selection",
-        "category": "CodePainter"
+        "category": "Code Painter"
       },
       {
         "command": "codepainter.save",
         "icon": "$(save)",
         "title": "Save",
-        "category": "CodePainter"
+        "category": "Code Painter"
       },
       {
         "command": "codepainter.undoPaint",
         "icon": "$(discard)",
         "title": "Undo Paint",
-        "category": "CodePainter"
+        "category": "Code Painter"
       },
       {
         "command": "codepainter.redoPaint",
         "icon": "$(redo)",
         "title": "Redo Paint",
-        "category": "CodePainter"
+        "category": "Code Painter"
       },
       {
         "command": "codepainter.findRuns",
         "icon": "$(search)",
         "title": "Find Runs by Tag",
-        "category": "CodePainter"
+        "category": "Code Painter"
       },
       {
         "command": "codepainter.tagUntaggedText",
         "icon": "$(rename)",
         "title": "Tag untagged text",
-        "category": "CodePainter"
+        "category": "Code Painter"
       },
       {
         "command": "codepainter.undoBulkTag",
         "icon": "$(discard)",
         "title": "Undo Last Bulk Tag",
-        "category": "CodePainter"
+        "category": "Code Painter"
       },
       {
         "command": "codepainter.restoreWriteAccess",
         "icon": "$(edit-session)",
         "title": "Restore Write Access",
-        "category": "CodePainter"
+        "category": "Code Painter"
       },
       {
         "command": "codepainter.openConfig",
         "icon": "$(settings)",
         "title": "Open codepainter.yaml",
-        "category": "CodePainter"
-      },
-      {
-        "command": "codepainter.reloadConfig",
-        "icon": "$(refresh)",
-        "title": "Reload from Disk",
-        "category": "CodePainter"
+        "category": "Code Painter"
       },
       {
         "command": "codepainter.focusPalette",
         "icon": "$(window)",
         "title": "Focus Palette",
-        "category": "CodePainter"
+        "category": "Code Painter"
       },
       {
         "command": "codepainter.refresh",
         "icon": "$(refresh)",
-        "title": "Refresh",
-        "category": "CodePainter"
+        "title": "Refresh Runs Tree",
+        "category": "Code Painter"
       }
     ],
     "keybindings": [
