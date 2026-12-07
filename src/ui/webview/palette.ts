@@ -227,8 +227,8 @@ function renderStatus(state: PaletteState): HTMLElement {
     dot.classList.add('active');
     title.textContent =
       state.applyTagShortcut === undefined
-        ? `Painting with ${tagMeaning(state)}`
-        : `Painting with ${tagMeaning(state)} (${state.applyTagShortcut})`;
+        ? `Painting with '${tagMeaning(state)}'`
+        : `Painting with '${tagMeaning(state)}' (${state.applyTagShortcut})`;
   } else if (state.activeFile === null) {
     title.textContent = 'Open a text file to paint.';
   } else if (!state.activeFile.eligible) {
