@@ -38,10 +38,11 @@ function allowedPairs(perspective: Perspective): Set<string> {
 }
 
 /**
- * Applies the active tag to every non-empty selection, with No Tag erasing and
- * whitespace inheritance handled by `applyToSelections`. Committed operations
- * push the previous runs onto the per-file undo stack. Applying requires paint
- * mode so a tag is never written while the editor is still writable.
+ * Applies the active tag to every non-empty selection. Leading/trailing
+ * whitespace is ignored and whitespace-only selections are no-ops. Committed
+ * operations push the previous runs onto the per-file undo stack. Applying
+ * requires paint mode so a tag is never written while the editor is still
+ * writable.
  */
 export class PaintController {
   constructor(

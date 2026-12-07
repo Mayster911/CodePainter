@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import type { DocumentRegistry } from '../adapters/vscode/document-registry';
 import { computeUntaggedSpans } from '../core/complement';
+import { mergeSameTagRuns } from '../core/operations';
 import { findPathKey } from '../core/paths';
 import {
   createTextSnapshot,
@@ -14,7 +15,6 @@ import {
   type StoredRun,
   type TagId,
 } from '../core/types';
-import { normalizeStoredRuns } from '../model/normalize';
 import type { ActivePerspectiveService } from '../services/active-perspective-service';
 import { isCaseInsensitivePlatform } from '../services/path-eligibility';
 import type { ProjectService } from '../services/project-service';
@@ -419,7 +419,10 @@ export class BulkTagController implements vscode.Disposable {
         const valid = this.registry.validateRuns(perspective, path, open);
         invalidRuns += Math.max(0, rawRuns.length - valid.length);
 
-        const offsetRuns = storedRunsToOffsetRuns(snapshot, valid);
+        const offsetRuns = mergeSameTagRuns(
+          storedRunsToOffsetRuns(snapshot, valid),
+          snapshot,
+        );
         const untagged = computeUntaggedSpans(offsetRuns, snapshot);
         if (untagged.spans.length === 0) {
           continue;
@@ -430,8 +433,10 @@ export class BulkTagController implements vscode.Disposable {
           start: span.start,
           end: span.end,
         }));
-        const addedStored = offsetRunsToStoredRuns(snapshot, addedRuns);
-        const merged = normalizeStoredRuns([...valid, ...addedStored]);
+        const merged = offsetRunsToStoredRuns(
+          snapshot,
+          mergeSameTagRuns([...offsetRuns, ...addedRuns], snapshot),
+        );
 
         const key = findPathKey(newFiles, path, caseInsensitive);
         if (key !== undefined && key !== path) {

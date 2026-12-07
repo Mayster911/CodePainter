@@ -141,11 +141,23 @@ async function parsedConfig(): Promise<ParsedConfig> {
   return parse(await read(configUri())) as ParsedConfig;
 }
 
+async function revertOpenConfig(): Promise<void> {
+  const document = vscode.workspace.textDocuments.find(
+    (candidate) => candidate.uri.toString() === configUri().toString(),
+  );
+  if (document === undefined) {
+    return;
+  }
+  await vscode.window.showTextDocument(document);
+  await vscode.commands.executeCommand('workbench.action.files.revert');
+}
+
 async function resetWorkspace(): Promise<void> {
   const instance = await api();
   instance.projectStore.clear();
   instance.activePerspectiveService.setActivePerspective(undefined);
   await write(configUri(), validConfig());
+  await revertOpenConfig();
   await write(fileUri(FILE_A), TEXT_A);
   await write(fileUri(FILE_B), TEXT_B);
   await write(fileUri(FILE_EMPTY), TEXT_EMPTY);
@@ -206,11 +218,11 @@ suite('Code Painter Phase 6 bulk tagging', () => {
 
     assert.deepEqual(
       instance.projectStore.getRuns(PERSPECTIVE_A, FILE_A),
-      [run(TAG_A, 1, 1, 5), run(TAG_B, 1, 6, 11)],
+      [run(TAG_A, 1, 1, 5), run(TAG_B, 1, 7, 10)],
     );
     assert.deepEqual(
       instance.projectStore.getRuns(PERSPECTIVE_A, FILE_B),
-      [run(TAG_B, 1, 1, 6)],
+      [run(TAG_B, 1, 1, 5)],
     );
     assert.deepEqual(
       instance.projectStore.getRuns(PERSPECTIVE_A, FILE_EMPTY),
@@ -306,7 +318,7 @@ suite('Code Painter Phase 6 bulk tagging', () => {
       assert.equal(instance.projectStore.isDirty(), true);
       assert.deepEqual(
         instance.projectStore.getRuns(PERSPECTIVE_A, FILE_B),
-        [run(TAG_B, 1, 1, 6)],
+        [run(TAG_B, 1, 1, 5)],
       );
       assert.equal(instance.bulkTagController.canUndoBulk(), true);
     } finally {

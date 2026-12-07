@@ -7,7 +7,6 @@ import {
   normalizeOffsetRuns,
   normalizeOffsetRunsLenient,
   offsetRunsEqual,
-  tagsAtOffset,
 } from '../../src/core/operations';
 import {
   NONE_TAG,
@@ -63,11 +62,18 @@ describe('mergeSameTagRuns', () => {
     ).toEqual([run('t', 0, 5)]);
   });
 
-  it('does not merge across a blank line followed by content', () => {
+  it('merges across a blank line when the gap is whitespace', () => {
     const text = snapshot('a\n\nb');
     expect(
       mergeSameTagRuns([run('t', 0, 1), run('t', 3, 4)], text),
-    ).toEqual([run('t', 0, 1), run('t', 3, 4)]);
+    ).toEqual([run('t', 0, 4)]);
+  });
+
+  it('merges across spaces between same-tag runs', () => {
+    const text = snapshot('a b');
+    expect(
+      mergeSameTagRuns([run('t', 0, 1), run('t', 2, 3)], text),
+    ).toEqual([run('t', 0, 3)]);
   });
 
   it('merges across a blank line when the next run starts at its break', () => {
@@ -289,7 +295,7 @@ describe('applyToSelections with multiple selections', () => {
     ).toEqual([run('t', 0, 2)]);
   });
 
-  it('keeps adjacent whitespace and non-whitespace selections separate', () => {
+  it('ignores a whitespace-only selection next to a text selection', () => {
     const text = snapshot('ab  cd');
     expect(
       applyToSelections(
@@ -302,7 +308,7 @@ describe('applyToSelections with multiple selections', () => {
         allowed(),
         text,
       ),
-    ).toEqual([run('u', 0, 4), run('t', 4, 6)]);
+    ).toEqual([run('u', 0, 2), run('t', 4, 6)]);
   });
 
   it('clamps selections to the document', () => {
@@ -345,8 +351,8 @@ describe('applyToSelections no-op', () => {
   });
 });
 
-describe('whitespace inheritance', () => {
-  it('inherits the tag before the selection', () => {
+describe('whitespace handling', () => {
+  it('treats a whitespace-only selection as a no-op for tagging', () => {
     const text = snapshot('ab   cd');
     expect(
       applyToSelections(
@@ -356,110 +362,94 @@ describe('whitespace inheritance', () => {
         allowed(),
         text,
       ),
-    ).toEqual([run('u', 0, 5)]);
+    ).toEqual([run('u', 0, 2)]);
   });
 
-  it('inherits the tag after a selection at the start of the file', () => {
-    const text = snapshot('   abc');
+  it('treats a whitespace-only selection as a no-op for No Tag', () => {
+    const text = snapshot('111\n\n222');
     expect(
       applyToSelections(
-        [run('u', 3, 4)],
-        [{ start: 0, end: 3 }],
-        't',
-        allowed(),
-        text,
-      ),
-    ).toEqual([run('u', 0, 4)]);
-  });
-
-  it('erases whitespace when the adjacent character is untagged', () => {
-    const text = snapshot('ab   ');
-    expect(
-      applyToSelections(
-        [],
-        [{ start: 2, end: 5 }],
-        't',
-        allowed(),
-        text,
-      ),
-    ).toEqual([]);
-  });
-
-  it('falls back to the active tag when there is no adjacent character', () => {
-    const text = snapshot('   ');
-    expect(
-      applyToSelections(
-        [],
-        [{ start: 0, end: 3 }],
-        't',
-        allowed(),
-        text,
-      ),
-    ).toEqual([run('t', 0, 3)]);
-  });
-
-  it('inherits a tag covering a line break adjacent to the selection', () => {
-    const text = snapshot('ab\n   ');
-    expect(
-      applyToSelections(
-        [run('u', 2, 3)],
-        [{ start: 3, end: 6 }],
-        't',
-        allowed(),
-        text,
-      ),
-    ).toEqual([run('u', 2, 6)]);
-  });
-
-  it('inherits every overlapping tag from the adjacent character', () => {
-    const text = snapshot('ab  ');
-    const result = applyToSelections(
-      [run('u', 0, 2), run('v', 0, 2)],
-      [{ start: 2, end: 4 }],
-      't',
-      allowed(['u', 'v']),
-      text,
-    );
-    expect(result).toEqual([run('u', 0, 4), run('v', 0, 4)]);
-  });
-
-  it('does not look past an untagged previous character', () => {
-    const text = snapshot('ab  cd');
-    expect(
-      applyToSelections(
-        [run('u', 4, 6)],
-        [{ start: 2, end: 4 }],
-        't',
-        allowed(),
-        text,
-      ),
-    ).toEqual([run('u', 4, 6)]);
-  });
-
-  it('treats tabs and newlines as whitespace', () => {
-    const text = snapshot('a\t\n  b');
-    expect(
-      applyToSelections(
-        [run('u', 0, 2)],
-        [{ start: 2, end: 5 }],
-        't',
-        allowed(),
-        text,
-      ),
-    ).toEqual([run('u', 0, 5)]);
-  });
-
-  it('always erases with No Tag, even for whitespace', () => {
-    const text = snapshot('ab  cd');
-    expect(
-      applyToSelections(
-        [run('u', 0, 6)],
-        [{ start: 2, end: 4 }],
+        [run('t', 0, 8)],
+        [{ start: 3, end: 5 }],
         NONE_TAG.id,
         allowed(),
         text,
       ),
-    ).toEqual([run('u', 0, 2), run('u', 4, 6)]);
+    ).toEqual([run('t', 0, 8)]);
+  });
+
+  it('trims leading and trailing whitespace from a new run', () => {
+    const text = snapshot(' abc ');
+    expect(
+      applyToSelections(
+        [],
+        [{ start: 0, end: 5 }],
+        't',
+        allowed(),
+        text,
+      ),
+    ).toEqual([run('t', 1, 4)]);
+  });
+
+  it('keeps internal whitespace while trimming the edges', () => {
+    const text = snapshot(' a b c ');
+    expect(
+      applyToSelections(
+        [],
+        [{ start: 0, end: 7 }],
+        't',
+        allowed(),
+        text,
+      ),
+    ).toEqual([run('t', 1, 6)]);
+  });
+
+  it('merges same-tag runs separated only by whitespace', () => {
+    const text = snapshot('111\n\n222');
+    expect(
+      applyToSelections(
+        [run('t', 0, 3), run('t', 5, 8)],
+        [{ start: 3, end: 5 }],
+        't',
+        allowed(),
+        text,
+      ),
+    ).toEqual([run('t', 0, 8)]);
+  });
+
+  it('does not merge same-tag runs across non-whitespace', () => {
+    const text = snapshot('aXb');
+    expect(
+      normalizeOffsetRuns(
+        [run('t', 0, 1), run('t', 2, 3)],
+        text,
+        allowed(),
+      ),
+    ).toEqual([run('t', 0, 1), run('t', 2, 3)]);
+  });
+
+  it('drops whitespace-only runs and trims existing runs', () => {
+    const text = snapshot(' abc ');
+    expect(
+      normalizeOffsetRuns(
+        [run('t', 0, 5), run('u', 0, 1)],
+        text,
+        allowed(),
+      ),
+    ).toEqual([run('t', 1, 4)]);
+  });
+
+  it('erases only the non-whitespace text inside the selection', () => {
+    const text = snapshot(' a b c ');
+    expect(
+      applyToSelections(
+        [run('t', 0, 7)],
+        [{ start: 0, end: 7 }],
+        NONE_TAG.id,
+        allowed(),
+        text,
+      ),
+    ).toEqual([]);
   });
 });
 
@@ -545,21 +535,5 @@ describe('normalizeOffsetRunsLenient', () => {
         allowed(),
       ),
     ).toEqual([run('u', 0, 4)]);
-  });
-});
-
-describe('tagsAtOffset', () => {
-  it('reports every tag covering a code unit', () => {
-    const runs = [run('t', 0, 2), run('u', 1, 3)];
-    expect([...tagsAtOffset(runs, 0)]).toEqual(['t']);
-    expect([...tagsAtOffset(runs, 1)].sort()).toEqual(['t', 'u']);
-    expect([...tagsAtOffset(runs, 2)]).toEqual(['u']);
-    expect([...tagsAtOffset(runs, 3)]).toEqual([]);
-  });
-
-  it('includes a run covering a line break', () => {
-    const text = snapshot('ab\nc');
-    expect([...tagsAtOffset([run('t', 2, 3)], 2)]).toEqual(['t']);
-    expect([...tagsAtOffset([run('t', 2, 3)], 3)]).toEqual([]);
   });
 });
