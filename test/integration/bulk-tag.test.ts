@@ -1,6 +1,7 @@
 import * as assert from 'node:assert/strict';
 import * as vscode from 'vscode';
 import { parse } from 'yaml';
+import { writeWorkspaceFile } from './helpers';
 
 const EXTENSION_ID = 'codepainter.codepainter';
 const CONFIG_FILE = 'codepainter.yaml';
@@ -130,7 +131,7 @@ async function remove(uri: vscode.Uri): Promise<void> {
 }
 
 async function write(uri: vscode.Uri, text: string): Promise<void> {
-  await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode(text));
+  await writeWorkspaceFile(uri, text);
 }
 
 async function read(uri: vscode.Uri): Promise<string> {
@@ -141,23 +142,11 @@ async function parsedConfig(): Promise<ParsedConfig> {
   return parse(await read(configUri())) as ParsedConfig;
 }
 
-async function revertOpenConfig(): Promise<void> {
-  const document = vscode.workspace.textDocuments.find(
-    (candidate) => candidate.uri.toString() === configUri().toString(),
-  );
-  if (document === undefined) {
-    return;
-  }
-  await vscode.window.showTextDocument(document);
-  await vscode.commands.executeCommand('workbench.action.files.revert');
-}
-
 async function resetWorkspace(): Promise<void> {
   const instance = await api();
   instance.projectStore.clear();
   instance.activePerspectiveService.setActivePerspective(undefined);
   await write(configUri(), validConfig());
-  await revertOpenConfig();
   await write(fileUri(FILE_A), TEXT_A);
   await write(fileUri(FILE_B), TEXT_B);
   await write(fileUri(FILE_EMPTY), TEXT_EMPTY);

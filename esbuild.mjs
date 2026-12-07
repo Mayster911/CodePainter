@@ -44,6 +44,14 @@ const builds = [
     format: 'iife',
     target: 'es2022',
   },
+  {
+    ...shared,
+    entryPoints: [path.join(root, 'src', 'ui', 'webview', 'find-runs.ts')],
+    outfile: path.join(dist, 'webview', 'find-runs.js'),
+    platform: 'browser',
+    format: 'iife',
+    target: 'es2022',
+  },
 ];
 
 async function copyMedia() {

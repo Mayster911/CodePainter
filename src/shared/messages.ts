@@ -188,3 +188,67 @@ export function parsePerspectiveMessage(
   }
   return { ok: true, message: result.data };
 }
+
+export type FindRunsFilter = string;
+
+export interface FindRunsTagState {
+  id: string;
+  meaning: string;
+  color: string;
+  runCount: number;
+}
+
+export interface FindRunsResultState {
+  id: string;
+  path: string;
+  start: { line: number; column: number };
+  end: { line: number; column: number };
+  label: string;
+  /** `null` means the reserved No Tag / untagged text. */
+  tagId: string | null;
+  tagMeaning: string;
+  color?: string;
+  preview?: string;
+}
+
+export interface FindRunsState {
+  revision: number;
+  ready: boolean;
+  message?: string;
+  perspectiveName?: string;
+  tags: FindRunsTagState[];
+  filter: FindRunsFilter;
+  results: FindRunsResultState[];
+  loading: boolean;
+  truncated: boolean;
+}
+
+export type HostToFindRuns =
+  | { type: 'state'; state: FindRunsState }
+  | { type: 'error'; message: string };
+
+const findRunsToHostSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('ready') }),
+  z.object({ type: z.literal('refresh') }),
+  z.object({
+    type: z.literal('setFilter'),
+    filter: z.string().min(1).max(64),
+  }),
+  z.object({
+    type: z.literal('reveal'),
+    id: z.string().min(1).max(500),
+  }),
+]);
+
+export type FindRunsToHost = z.infer<typeof findRunsToHostSchema>;
+
+/** Validate an inbound find-runs message. Invalid messages are ignored. */
+export function parseFindRunsMessage(
+  raw: unknown,
+): { ok: true; message: FindRunsToHost } | { ok: false; error: string } {
+  const result = findRunsToHostSchema.safeParse(raw);
+  if (!result.success) {
+    return { ok: false, error: result.error.message };
+  }
+  return { ok: true, message: result.data };
+}

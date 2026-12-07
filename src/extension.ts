@@ -5,6 +5,7 @@ import { KeybindingLabelService } from './adapters/vscode/keybinding-label';
 import { tagIconUri } from './adapters/vscode/tree-icons';
 import { EditTrackingController } from './controllers/edit-tracking-controller';
 import { FileEventController } from './controllers/file-event-controller';
+import { FindRunsController } from './controllers/find-runs-controller';
 import { BulkTagController } from './controllers/bulk-tag-controller';
 import { PaintController } from './controllers/paint-controller';
 import { PaintModeController } from './controllers/paint-mode-controller';
@@ -27,7 +28,7 @@ import { Commands } from './shared/commands';
 import { ContextKeys } from './shared/context-keys';
 import { EXTENSION_ID, OUTPUT_CHANNEL_NAME } from './shared/constants';
 import { Logger } from './shared/logging';
-import { findRuns } from './ui/find-runs-quick-pick';
+import { FindRunsPanel } from './ui/find-runs-panel';
 import { PaletteView } from './ui/palette-view';
 import { PerspectiveEditorPanel } from './ui/perspective-editor-panel';
 import { buildPerspectivePickItems } from './ui/perspective-pick-items';
@@ -66,6 +67,8 @@ export interface CodePainterApi {
   paletteController: PaletteController;
   paletteView: PaletteView;
   bulkTagController: BulkTagController;
+  findRunsPanel: FindRunsPanel;
+  findRunsController: FindRunsController;
   perspectiveEditorPanel: PerspectiveEditorPanel;
   perspectiveController: PerspectiveController;
   runsTree: RunsTree;
@@ -203,6 +206,15 @@ export async function activate(
     previewController,
     logger,
   );
+  const findRunsPanel = new FindRunsPanel(context.extensionUri);
+  const findRunsController = new FindRunsController(
+    findRunsPanel,
+    projectService,
+    projectStore,
+    activePerspectiveService,
+    documentRegistry,
+    logger,
+  );
   const paintController = new PaintController(
     projectService,
     projectStore,
@@ -264,6 +276,8 @@ export async function activate(
     undoController,
     previewController,
     bulkTagController,
+    findRunsPanel,
+    findRunsController,
     paintModeController,
     paletteController,
     perspectiveEditorPanel,
@@ -423,8 +437,8 @@ export async function activate(
     vscode.commands.registerCommand(Commands.openPerspectiveEditor, () => {
       perspectiveController.show();
     }),
-    vscode.commands.registerCommand(Commands.findRuns, async () => {
-      await findRuns(projectService, activePerspectiveService, logger);
+    vscode.commands.registerCommand(Commands.findRuns, () => {
+      findRunsController.show();
     }),
     vscode.commands.registerCommand(Commands.applyTag, async () => {
       await paintController.applyTag();
@@ -462,6 +476,8 @@ export async function activate(
     paletteController,
     paletteView,
     bulkTagController,
+    findRunsPanel,
+    findRunsController,
     perspectiveEditorPanel,
     perspectiveController,
     runsTree,

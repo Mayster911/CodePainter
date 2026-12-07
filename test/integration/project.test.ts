@@ -1,6 +1,7 @@
 import * as assert from 'node:assert/strict';
 import * as vscode from 'vscode';
 import { parse } from 'yaml';
+import { writeWorkspaceFile } from './helpers';
 
 const EXTENSION_ID = 'codepainter.codepainter';
 const CONFIG_FILE = 'codepainter.yaml';
@@ -83,7 +84,7 @@ async function remove(uri: vscode.Uri): Promise<void> {
 }
 
 async function write(uri: vscode.Uri, text: string): Promise<void> {
-  await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode(text));
+  await writeWorkspaceFile(uri, text);
 }
 
 async function read(uri: vscode.Uri): Promise<string> {

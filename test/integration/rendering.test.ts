@@ -1,6 +1,7 @@
 import * as assert from 'node:assert/strict';
 import * as vscode from 'vscode';
 import { parse } from 'yaml';
+import { writeWorkspaceFile } from './helpers';
 
 const EXTENSION_ID = 'codepainter.codepainter';
 const CONFIG_FILE = 'codepainter.yaml';
@@ -183,7 +184,7 @@ async function remove(uri: vscode.Uri): Promise<void> {
 }
 
 async function write(uri: vscode.Uri, text: string): Promise<void> {
-  await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode(text));
+  await writeWorkspaceFile(uri, text);
 }
 
 async function read(uri: vscode.Uri): Promise<string> {
@@ -241,6 +242,13 @@ async function resetWorkspace(): Promise<void> {
   await remove(fileUri(RENAME_TARGET));
   const state = await refresh(true);
   assert.equal(state.kind, 'ready');
+  // Active tags are persisted per perspective across suites. Pin the defaults
+  // this suite asserts so its result does not depend on test order.
+  instance.activePerspectiveService.setActivePerspective(PERSPECTIVE_A);
+  instance.activeTagService.setActiveTag(TAG_A);
+  instance.activePerspectiveService.setActivePerspective(PERSPECTIVE_B);
+  instance.activeTagService.setActiveTag(TAG_C);
+  instance.activePerspectiveService.setActivePerspective(undefined);
 }
 
 async function openDocument(name: string): Promise<vscode.TextDocument> {

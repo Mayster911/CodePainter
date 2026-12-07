@@ -47,7 +47,7 @@ function normalizeSelections(
 }
 
 /** Trim leading and trailing whitespace from a range. */
-function trimRange(
+export function trimWhitespaceRange(
   snapshot: TextSnapshot,
   range: OffsetRange,
 ): OffsetRange | undefined {
@@ -71,7 +71,7 @@ function trimRunWhitespace(
   run: OffsetRun,
   snapshot: TextSnapshot,
 ): OffsetRun | undefined {
-  const range = trimRange(snapshot, run);
+  const range = trimWhitespaceRange(snapshot, run);
   return range === undefined ? undefined : { ...run, ...range };
 }
 
@@ -293,7 +293,7 @@ function applyOneSelection(
   allowed: ReadonlySet<PairKey>,
   snapshot: TextSnapshot,
 ): OffsetRun[] {
-  const trimmed = trimRange(snapshot, range);
+  const trimmed = trimWhitespaceRange(snapshot, range);
   if (trimmed === undefined) {
     return runs.map((run) => ({ ...run }));
   }

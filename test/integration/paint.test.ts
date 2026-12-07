@@ -1,6 +1,7 @@
 import * as assert from 'node:assert/strict';
 import * as vscode from 'vscode';
 import { parse } from 'yaml';
+import { writeWorkspaceFile } from './helpers';
 
 const EXTENSION_ID = 'codepainter.codepainter';
 const CONFIG_FILE = 'codepainter.yaml';
@@ -9,7 +10,7 @@ const TAG_A = '1a1a1a1a-1111-4111-8111-111111111111';
 const TAG_B = '2b2b2b2b-2222-4222-8222-222222222222';
 const PERSPECTIVE_A = 'a0a0a0a0-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 
-const TARGET_FILE = 'paint-target.ts';
+const TARGET_FILE = 'paint-mode-target.ts';
 const TARGET_TEXT = 'const alpha = 1;\nconst beta = 2;\n';
 
 interface PositionLike {
@@ -154,7 +155,7 @@ async function remove(uri: vscode.Uri): Promise<void> {
 }
 
 async function write(uri: vscode.Uri, text: string): Promise<void> {
-  await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode(text));
+  await writeWorkspaceFile(uri, text);
 }
 
 async function read(uri: vscode.Uri): Promise<string> {
