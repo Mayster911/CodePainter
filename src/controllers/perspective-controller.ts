@@ -553,7 +553,6 @@ export class PerspectiveController implements vscode.Disposable {
       },
       keepA,
       keepB,
-      'Cancel',
     );
 
     if (choice !== keepA && choice !== keepB) {

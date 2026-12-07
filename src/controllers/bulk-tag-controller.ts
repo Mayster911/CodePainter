@@ -170,7 +170,6 @@ export class BulkTagController implements vscode.Disposable {
         `This will scan ${plural(eligible.length, 'eligible file', 'eligible files')} and add explicit "${picked.tag.meaning}" runs for every untagged span in this perspective. This can be slow and can substantially increase the size of codepainter.yaml.`,
         { modal: true },
         'Continue',
-        'Cancel',
       );
       if (proceed !== 'Continue') {
         return false;
@@ -186,7 +185,6 @@ export class BulkTagController implements vscode.Disposable {
           'Some eligible files have unsaved changes. Save them before tagging untagged text?',
           { modal: true },
           'Save and Continue',
-          'Cancel',
         );
         if (saveChoice !== 'Save and Continue') {
           return false;
