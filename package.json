@@ -88,13 +88,15 @@
         "command": "codepainter.tagUntaggedText",
         "icon": "$(rename)",
         "title": "Tag untagged text",
-        "category": "Code Painter"
+        "category": "Code Painter",
+        "enablement": "codepainter.perspectiveActive"
       },
       {
         "command": "codepainter.undoBulkTag",
         "icon": "$(discard)",
         "title": "Undo Last Bulk Tag",
-        "category": "Code Painter"
+        "category": "Code Painter",
+        "enablement": "codepainter.canUndoBulkTag"
       },
       {
         "command": "codepainter.openConfig",

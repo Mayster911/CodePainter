@@ -5,6 +5,7 @@ import { KeybindingLabelService } from './adapters/vscode/keybinding-label';
 import { tagIconUri } from './adapters/vscode/tree-icons';
 import { EditTrackingController } from './controllers/edit-tracking-controller';
 import { FileEventController } from './controllers/file-event-controller';
+import { BulkTagController } from './controllers/bulk-tag-controller';
 import { PaintController } from './controllers/paint-controller';
 import { PaintModeController } from './controllers/paint-mode-controller';
 import { PaletteController } from './controllers/palette-controller';
@@ -34,12 +35,9 @@ import { revealStoredRange } from './ui/reveal-run';
 import { RunsTree } from './ui/runs-tree';
 import { YamlLinkProvider } from './ui/yaml-link-provider';
 
-/** Commands whose behavior arrives in later phases. */
-const PLACEHOLDER_COMMANDS: ReadonlyArray<readonly [string, string]> = [
-  [Commands.tagUntaggedText, 'Tag untagged text'],
-  [Commands.undoBulkTag, 'Undo Last Bulk Tag'],
-];
-
+/**
+ * Boolean context keys are reset on deactivation.
+ */
 const BOOLEAN_CONTEXT_KEYS = [
   ContextKeys.perspectiveActive,
   ContextKeys.paintMode,
@@ -67,6 +65,7 @@ export interface CodePainterApi {
   paintModeController: PaintModeController;
   paletteController: PaletteController;
   paletteView: PaletteView;
+  bulkTagController: BulkTagController;
   perspectiveEditorPanel: PerspectiveEditorPanel;
   perspectiveController: PerspectiveController;
   runsTree: RunsTree;
@@ -195,6 +194,15 @@ export async function activate(
     () => paintModeController?.isActive() ?? false,
     logger,
   );
+  const bulkTagController = new BulkTagController(
+    projectService,
+    documentRegistry,
+    projectStore,
+    activePerspectiveService,
+    saveCoordinator,
+    previewController,
+    logger,
+  );
   const paintController = new PaintController(
     projectService,
     projectStore,
@@ -205,6 +213,7 @@ export async function activate(
     previewController,
     logger,
     () => paintModeController?.isActive() ?? false,
+    () => bulkTagController.isRunning(),
   );
   paintModeController = new PaintModeController(
     projectService,
@@ -224,6 +233,7 @@ export async function activate(
     paintController,
     undoController,
     saveCoordinator,
+    bulkTagController,
     () => keybindingLabelService.getApplyTagLabel(),
     logger,
   );
@@ -253,6 +263,7 @@ export async function activate(
     paletteView,
     undoController,
     previewController,
+    bulkTagController,
     paintModeController,
     paletteController,
     perspectiveEditorPanel,
@@ -313,16 +324,6 @@ export async function activate(
     ),
   );
 
-  for (const [id, label] of PLACEHOLDER_COMMANDS) {
-    context.subscriptions.push(
-      vscode.commands.registerCommand(id, () => {
-        void vscode.window.showInformationMessage(
-          `Code Painter: ${label} is not implemented yet.`,
-        );
-      }),
-    );
-  }
-
   context.subscriptions.push(
     vscode.commands.registerCommand(Commands.initialize, async () => {
       await projectService.initializeProject();
@@ -346,6 +347,12 @@ export async function activate(
     ),
     vscode.commands.registerCommand(Commands.save, async () => {
       await saveCoordinator.save();
+    }),
+    vscode.commands.registerCommand(Commands.tagUntaggedText, async () => {
+      await bulkTagController.run();
+    }),
+    vscode.commands.registerCommand(Commands.undoBulkTag, async () => {
+      await bulkTagController.undoBulkTag();
     }),
     vscode.commands.registerCommand(Commands.switchPerspective, async () => {
       const perspectives = projectStore.getProject()?.perspectives ?? [];
@@ -454,6 +461,7 @@ export async function activate(
     paintModeController,
     paletteController,
     paletteView,
+    bulkTagController,
     perspectiveEditorPanel,
     perspectiveController,
     runsTree,

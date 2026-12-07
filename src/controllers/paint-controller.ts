@@ -54,9 +54,16 @@ export class PaintController {
     private readonly previewController: PreviewController,
     private readonly logger: Logger,
     private readonly isPaintMode: () => boolean,
+    private readonly isBulkRunning: () => boolean,
   ) {}
 
   async applyTag(): Promise<boolean> {
+    if (this.isBulkRunning()) {
+      void vscode.window.showInformationMessage(
+        'Code Painter: bulk tagging is running.',
+      );
+      return false;
+    }
     if (!this.isPaintMode()) {
       return false;
     }
@@ -141,6 +148,12 @@ export class PaintController {
   }
 
   async undoPaint(): Promise<boolean> {
+    if (this.isBulkRunning()) {
+      void vscode.window.showInformationMessage(
+        'Code Painter: bulk tagging is running.',
+      );
+      return false;
+    }
     const target = this.resolveTarget(false);
     if (target === undefined) {
       return false;
@@ -180,6 +193,12 @@ export class PaintController {
   }
 
   async redoPaint(): Promise<boolean> {
+    if (this.isBulkRunning()) {
+      void vscode.window.showInformationMessage(
+        'Code Painter: bulk tagging is running.',
+      );
+      return false;
+    }
     const target = this.resolveTarget(false);
     if (target === undefined) {
       return false;

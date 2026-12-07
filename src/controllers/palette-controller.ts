@@ -14,6 +14,7 @@ import type {
 import { parsePaletteMessage } from '../shared/messages';
 import type { Logger } from '../shared/logging';
 import type { PaletteView } from '../ui/palette-view';
+import type { BulkTagController } from './bulk-tag-controller';
 import type { PaintController } from './paint-controller';
 import type { PaintModeController } from './paint-mode-controller';
 import type { UndoController } from './undo-controller';
@@ -48,6 +49,7 @@ export class PaletteController implements vscode.Disposable {
     private readonly paintController: PaintController,
     private readonly undoController: UndoController,
     private readonly saveCoordinator: SaveCoordinator,
+    private readonly bulkTagController: BulkTagController,
     private readonly resolveApplyTagShortcut: () => string | undefined,
     private readonly logger: Logger,
   ) {
@@ -61,6 +63,7 @@ export class PaletteController implements vscode.Disposable {
       activeTag.onDidChange(() => this.refresh()),
       paintMode.onDidChange(() => this.refresh()),
       undoController.onDidChange(() => this.refresh()),
+      bulkTagController.onDidChange(() => this.refresh()),
       vscode.window.onDidChangeActiveTextEditor(() => this.refresh()),
       vscode.workspace.onDidOpenTextDocument(() => this.refresh()),
       vscode.workspace.onDidCloseTextDocument(() => this.refresh()),
@@ -137,7 +140,7 @@ export class PaletteController implements vscode.Disposable {
       hasUnsavedData: this.projectStore.isDirty(),
       canUndoPaint: this.undoController.canUndoCurrent(),
       canRedoPaint: this.undoController.canRedoCurrent(),
-      canUndoBulkTag: false,
+      canUndoBulkTag: this.bulkTagController.canUndoBulk(),
     };
   }
 
