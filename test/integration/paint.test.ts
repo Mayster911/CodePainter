@@ -65,6 +65,11 @@ interface ApiLike {
     getActiveTagId(): string | undefined;
     setActiveTag(id: string): void;
   };
+  tagNavigationController: {
+    selectByIndex(index: unknown): Promise<boolean>;
+    next(): Promise<boolean>;
+    previous(): Promise<boolean>;
+  };
   undoController: {
     canUndoCurrent(): boolean;
     canRedoCurrent(): boolean;
@@ -253,6 +258,28 @@ suite('Code Painter Phase 4 painting', () => {
     assert.equal(
       instance.projectStore.getRuns(PERSPECTIVE_A, TARGET_FILE).length,
       2,
+    );
+  });
+
+  test('selects tags by number and cycles through them', async () => {
+    const instance = await api();
+    await openEditorWithSelection(6, 11);
+
+    assert.equal(await instance.tagNavigationController.selectByIndex(0), true);
+    assert.equal(instance.activeTagService.getActiveTagId(), 'none');
+
+    assert.equal(await instance.tagNavigationController.next(), true);
+    assert.equal(instance.activeTagService.getActiveTagId(), TAG_A);
+
+    assert.equal(await instance.tagNavigationController.next(), true);
+    assert.equal(instance.activeTagService.getActiveTagId(), TAG_B);
+
+    assert.equal(await instance.tagNavigationController.previous(), true);
+    assert.equal(instance.activeTagService.getActiveTagId(), TAG_A);
+
+    assert.equal(
+      await instance.tagNavigationController.selectByIndex(99),
+      false,
     );
   });
 

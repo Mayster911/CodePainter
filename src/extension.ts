@@ -14,6 +14,7 @@ import { PerspectiveController } from './controllers/perspective-controller';
 import { PreviewController } from './controllers/preview-controller';
 import { RenderController } from './controllers/render-controller';
 import { StatusBarController } from './controllers/status-bar-controller';
+import { TagNavigationController } from './controllers/tag-navigation-controller';
 import { UndoController } from './controllers/undo-controller';
 import { NONE_TAG, type Project } from './core/types';
 import { serializeProject } from './model/serialize';
@@ -55,6 +56,7 @@ export interface CodePainterApi {
   saveCoordinator: SaveCoordinator;
   activePerspectiveService: ActivePerspectiveService;
   activeTagService: ActiveTagService;
+  tagNavigationController: TagNavigationController;
   documentRegistry: DocumentRegistry;
   renderController: RenderController;
   editTrackingController: EditTrackingController;
@@ -141,6 +143,11 @@ export async function activate(
     context.workspaceState,
     projectStore,
     activePerspectiveService,
+  );
+  const tagNavigationController = new TagNavigationController(
+    activePerspectiveService,
+    activeTagService,
+    logger,
   );
   const documentRegistry = new DocumentRegistry(
     logger,
@@ -417,6 +424,16 @@ export async function activate(
         activeTagService.setActiveTag(picked.tag.id);
       }
     }),
+    vscode.commands.registerCommand(
+      Commands.selectTagByIndex,
+      (index: unknown) => tagNavigationController.selectByIndex(index),
+    ),
+    vscode.commands.registerCommand(Commands.nextTag, () =>
+      tagNavigationController.next(),
+    ),
+    vscode.commands.registerCommand(Commands.previousTag, () =>
+      tagNavigationController.previous(),
+    ),
     vscode.commands.registerCommand(Commands.focusPalette, async () => {
       try {
         await vscode.commands.executeCommand('codepainter.palette.focus');
@@ -464,6 +481,7 @@ export async function activate(
     saveCoordinator,
     activePerspectiveService,
     activeTagService,
+    tagNavigationController,
     documentRegistry,
     renderController,
     editTrackingController,

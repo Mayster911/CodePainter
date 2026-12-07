@@ -8,7 +8,8 @@ Tag ranges of text in your workspace and render them as colored blocks.
 2. Open the **Code Painter** activity-bar container and pick a perspective and tag.
 3. Select text in an eligible file; the editor remains editable while you paint.
 4. Press **Alt+Enter** to apply the active tag to the selection.
-5. Save with **Ctrl+S**; metadata and tagged text runs are stored in `codepainter.yaml` in the workspace root.
+5. Switch tags with **Alt+0** (No Tag) and **Alt+1**–**Alt+9**, or cycle with **Alt+.** / **Alt+,**.
+6. Save with **Ctrl+S**; metadata and tagged text runs are stored in `codepainter.yaml` in the workspace root.
 
 ## Development
 

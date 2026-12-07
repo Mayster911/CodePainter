@@ -55,6 +55,20 @@
         "category": "Code Painter"
       },
       {
+        "command": "codepainter.nextTag",
+        "icon": "$(arrow-right)",
+        "title": "Next Tag",
+        "category": "Code Painter",
+        "enablement": "codepainter.perspectiveActive"
+      },
+      {
+        "command": "codepainter.previousTag",
+        "icon": "$(arrow-left)",
+        "title": "Previous Tag",
+        "category": "Code Painter",
+        "enablement": "codepainter.perspectiveActive"
+      },
+      {
         "command": "codepainter.applyTag",
         "icon": "$(tag)",
         "title": "Apply Tag to Selection",
@@ -122,6 +136,76 @@
         "command": "codepainter.applyTag",
         "key": "alt+enter",
         "when": "codepainter.paintMode && editorTextFocus && editorHasSelection"
+      },
+      {
+        "command": "codepainter.selectTagByIndex",
+        "key": "alt+0",
+        "args": 0,
+        "when": "codepainter.paintMode && editorTextFocus"
+      },
+      {
+        "command": "codepainter.selectTagByIndex",
+        "key": "alt+1",
+        "args": 1,
+        "when": "codepainter.paintMode && editorTextFocus"
+      },
+      {
+        "command": "codepainter.selectTagByIndex",
+        "key": "alt+2",
+        "args": 2,
+        "when": "codepainter.paintMode && editorTextFocus"
+      },
+      {
+        "command": "codepainter.selectTagByIndex",
+        "key": "alt+3",
+        "args": 3,
+        "when": "codepainter.paintMode && editorTextFocus"
+      },
+      {
+        "command": "codepainter.selectTagByIndex",
+        "key": "alt+4",
+        "args": 4,
+        "when": "codepainter.paintMode && editorTextFocus"
+      },
+      {
+        "command": "codepainter.selectTagByIndex",
+        "key": "alt+5",
+        "args": 5,
+        "when": "codepainter.paintMode && editorTextFocus"
+      },
+      {
+        "command": "codepainter.selectTagByIndex",
+        "key": "alt+6",
+        "args": 6,
+        "when": "codepainter.paintMode && editorTextFocus"
+      },
+      {
+        "command": "codepainter.selectTagByIndex",
+        "key": "alt+7",
+        "args": 7,
+        "when": "codepainter.paintMode && editorTextFocus"
+      },
+      {
+        "command": "codepainter.selectTagByIndex",
+        "key": "alt+8",
+        "args": 8,
+        "when": "codepainter.paintMode && editorTextFocus"
+      },
+      {
+        "command": "codepainter.selectTagByIndex",
+        "key": "alt+9",
+        "args": 9,
+        "when": "codepainter.paintMode && editorTextFocus"
+      },
+      {
+        "command": "codepainter.nextTag",
+        "key": "alt+.",
+        "when": "codepainter.paintMode && editorTextFocus"
+      },
+      {
+        "command": "codepainter.previousTag",
+        "key": "alt+,",
+        "when": "codepainter.paintMode && editorTextFocus"
       },
       {
         "command": "codepainter.save",
