@@ -13,7 +13,6 @@ import { PaletteController } from './controllers/palette-controller';
 import { PerspectiveController } from './controllers/perspective-controller';
 import { PreviewController } from './controllers/preview-controller';
 import { RenderController } from './controllers/render-controller';
-import { StatusBarController } from './controllers/status-bar-controller';
 import { TagNavigationController } from './controllers/tag-navigation-controller';
 import { UndoController } from './controllers/undo-controller';
 import { NONE_TAG, type Project } from './core/types';
@@ -61,7 +60,6 @@ export interface CodePainterApi {
   renderController: RenderController;
   editTrackingController: EditTrackingController;
   fileEventController: FileEventController;
-  statusBarController: StatusBarController;
   undoController: UndoController;
   previewController: PreviewController;
   paintController: PaintController;
@@ -174,12 +172,6 @@ export async function activate(
     projectStore,
     logger,
   );
-  const statusBarController = new StatusBarController(
-    projectService,
-    projectStore,
-    activePerspectiveService,
-    activeTagService,
-  );
   const paletteView = new PaletteView(context.extensionUri);
   const runsTree = new RunsTree(
     projectService,
@@ -278,7 +270,6 @@ export async function activate(
     renderController,
     editTrackingController,
     fileEventController,
-    statusBarController,
     paletteView,
     undoController,
     previewController,
@@ -434,16 +425,6 @@ export async function activate(
     vscode.commands.registerCommand(Commands.previousTag, () =>
       tagNavigationController.previous(),
     ),
-    vscode.commands.registerCommand(Commands.focusPalette, async () => {
-      try {
-        await vscode.commands.executeCommand('codepainter.palette.focus');
-      } catch (error) {
-        logger.warn(`Palette focus command failed: ${String(error)}`);
-        await vscode.commands.executeCommand(
-          'workbench.view.extension.codepainter',
-        );
-      }
-    }),
     vscode.commands.registerCommand(Commands.refresh, async () => {
       await projectService.discover();
       runsTree.refresh();
@@ -486,7 +467,6 @@ export async function activate(
     renderController,
     editTrackingController,
     fileEventController,
-    statusBarController,
     undoController,
     previewController,
     paintController,

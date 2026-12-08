@@ -123,12 +123,6 @@
         "category": "Code Painter"
       },
       {
-        "command": "codepainter.focusPalette",
-        "icon": "$(window)",
-        "title": "Focus Palette",
-        "category": "Code Painter"
-      },
-      {
         "command": "codepainter.refresh",
         "icon": "$(refresh)",
         "title": "Refresh Runs Tree",

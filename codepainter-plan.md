@@ -489,7 +489,6 @@ All command IDs are prefixed `codepainter.`.
 | `codepainter.undoBulkTag` | Code Painter: Undo Last Bulk Tag | `canUndoBulkTag` |
 | `codepainter.restoreWriteAccess` | Code Painter: Restore Write Access | always |
 | `codepainter.openConfig` | Code Painter: Open codepainter.yaml | config exists |
-| `codepainter.focusPalette` | Code Painter: Focus Palette | always |
 | `codepainter.revealRun` | (internal) Reveal Run | internal |
 | `codepainter.openSubfolder` | (internal) Open Subfolder | internal |
 | `codepainter.retryLock` | (internal) Retry Paint Mode Lock | internal |
@@ -726,15 +725,6 @@ Capabilities:
 - Changes mark the project dirty. A Save button calls `codepainter.save`.
 - Tag/perspective IDs are generated with `crypto.randomUUID()` and never shown.
 
-### 3.12 Status bar
-
-`StatusBarController` shows an item when a perspective is active:
-
-- Text: `$(paintcan) <perspective name> · <active tag meaning>`
-- Tooltip: "Code Painter — click to open the palette."
-- Command: `codepainter.focusPalette`.
-- It does not attempt arbitrary tag colors; the palette is the color reference.
-- Hidden when no perspective is active.
 
 ## 4. Module layout and dependency rules
 

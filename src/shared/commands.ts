@@ -14,7 +14,6 @@ export const Commands = {
   tagUntaggedText: 'codepainter.tagUntaggedText',
   undoBulkTag: 'codepainter.undoBulkTag',
   openConfig: 'codepainter.openConfig',
-  focusPalette: 'codepainter.focusPalette',
   refresh: 'codepainter.refresh',
   revealRun: 'codepainter.revealRun',
   openSubfolder: 'codepainter.openSubfolder',
