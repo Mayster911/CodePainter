@@ -144,13 +144,10 @@ function renderTagRow(
   meaningInput.maxLength = 80;
   const hexInput = input('text', 'tag-hex', tag.color.toUpperCase());
   hexInput.maxLength = 9;
-  const alphaRange = input(
-    'range',
-    'tag-alpha',
-    String(alphaFromHex(tag.color)),
-  );
+  const alphaRange = input('range', 'tag-alpha', '');
   alphaRange.min = '0';
   alphaRange.max = '255';
+  alphaRange.value = String(alphaFromHex(tag.color));
   const alphaLabel = element(
     'span',
     'alpha-label',
@@ -193,7 +190,7 @@ function renderTagRow(
     });
   };
 
-  const applyButton = button('Apply', 'action-button', apply);
+  const applyButton = button('Apply', 'action-button primary', apply);
   const upButton = button('↑', 'icon-button', () => {
     post({
       type: 'moveTag',
@@ -228,14 +225,14 @@ function renderTagRow(
   });
 
   row.append(
+    upButton,
+    downButton,
     colorInput,
     meaningInput,
     hexInput,
     alphaRange,
     alphaLabel,
     applyButton,
-    upButton,
-    downButton,
     element('span', 'run-count', String(tag.runCount)),
     deleteButton,
   );
@@ -250,9 +247,15 @@ function renderAddTag(
   meaningInput.placeholder = 'New tag meaning';
   meaningInput.maxLength = 80;
   const colorInput = input('color', 'new-tag-color', '#5CB85C');
-  const alphaRange = input('range', 'new-tag-alpha', '128');
+  const alphaRange = input('range', 'new-tag-alpha', '');
   alphaRange.min = '0';
   alphaRange.max = '255';
+  alphaRange.value = '128';
+  const alphaLabel = element('span', 'alpha-label', '50%');
+  alphaRange.addEventListener('input', () => {
+    const alpha = Number.parseInt(alphaRange.value, 10);
+    alphaLabel.textContent = `${Math.round((alpha / 255) * 100)}%`;
+  });
 
   const add = (): void => {
     post({
@@ -275,6 +278,7 @@ function renderAddTag(
     meaningInput,
     colorInput,
     alphaRange,
+    alphaLabel,
     button('Add Tag', 'action-button primary', add),
   );
   return row;
@@ -298,7 +302,7 @@ function renderOverlaps(
         'overlap-label',
         `${tagName(perspective, pair.a)} — ${tagName(perspective, pair.b)}`,
       ),
-      button('Remove', 'action-button danger', () => {
+      button('Remove', 'action-button danger-solid', () => {
         post({
           type: 'removeOverlap',
           perspectiveId: perspective.id,
@@ -325,7 +329,7 @@ function renderOverlaps(
       selectA,
       element('span', 'overlap-separator', '↔'),
       selectB,
-      button('Allow overlap', 'action-button', () => {
+      button('Allow overlap', 'action-button primary', () => {
         post({
           type: 'addOverlap',
           perspectiveId: perspective.id,
@@ -399,7 +403,7 @@ function renderFileExtensions(
   });
   addRow.append(
     extensionInput,
-    button('Add extension', 'action-button', add),
+    button('Add extension', 'action-button primary', add),
   );
   section.append(addRow);
   return section;
