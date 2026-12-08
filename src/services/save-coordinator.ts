@@ -64,6 +64,7 @@ export class SaveCoordinator {
     try {
       await this.repository.write(state.root, project);
       this.store.markSaved();
+      this.logger.info('Saved codepainter.yaml.');
       return true;
     } catch (error) {
       this.logger.error(`Could not save codepainter.yaml: ${String(error)}`);

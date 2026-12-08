@@ -4,6 +4,8 @@
 src/**
 test/**
 dist/test/**
+dist/**/*.map
+media/*.css
 coverage/**
 node_modules/**
 codepainter-plan.md

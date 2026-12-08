@@ -171,6 +171,27 @@ async function api(): Promise<ApiLike> {
   return extension.exports as ApiLike;
 }
 
+function staleRunConfig(): string {
+  return `version: 1
+file-extensions:
+  - ts
+perspectives:
+  - id: ${PERSPECTIVE_A}
+    name: Review
+    tags:
+      - id: ${TAG_A}
+        meaning: Reviewed
+        color: "#5CB85C80"
+    allowed-tag-overlaps: []
+    files:
+      ${TARGET_FILE}:
+        runs:
+          - tag: ${TAG_A}
+            start: { line: 99, column: 1 }
+            end: { line: 99, column: 2 }
+`;
+}
+
 async function refresh(force = false): Promise<ProjectStateLike> {
   return (await api()).projectService.discover(force);
 }
@@ -338,6 +359,17 @@ suite('Code Painter Phase 3 rendering and edit tracking', () => {
 
     const spans = instance.renderController.computeSpans(document);
     assert.deepEqual(rangesFor(spans, TAG_A), [{ start: 5, end: 8 }]);
+  });
+
+  test('ignores stale out-of-bounds runs', async () => {
+    const instance = await api();
+    await write(configUri(), staleRunConfig());
+    await refresh(true);
+    instance.activePerspectiveService.setActivePerspective(PERSPECTIVE_A);
+
+    const document = await openDocument(TARGET_FILE);
+    const spans = instance.renderController.computeSpans(document);
+    assert.equal(spans.size, 0);
   });
 
   test('switching perspectives changes the rendered tags', async () => {

@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import type { Project } from '../core/types';
 import { createStarterProject } from '../model/starter';
-import { CONFIG_FILE_NAME } from '../shared/constants';
+import { CONFIG_FILE_NAME, MAX_RENDERED_RUNS_WARNING } from '../shared/constants';
 import { ContextKeys } from '../shared/context-keys';
 import type { Logger } from '../shared/logging';
 import {
@@ -352,6 +352,23 @@ export class ProjectService implements vscode.Disposable {
 
       try {
         const loaded = await this.repository.load(root);
+        this.logger.info(
+          `Loaded codepainter.yaml with ${loaded.project.perspectives.length} perspective(s).`,
+        );
+        const totalRuns = loaded.project.perspectives.reduce(
+          (sum, perspective) =>
+            sum +
+            [...perspective.files.values()].reduce(
+              (count, runs) => count + runs.length,
+              0,
+            ),
+          0,
+        );
+        if (totalRuns > MAX_RENDERED_RUNS_WARNING) {
+          this.logger.warn(
+            `Project contains ${totalRuns} painted runs; rendering and navigation may be slow.`,
+          );
+        }
         this.store.setProject(loaded.project, loaded.changed);
         return this.setState({
           kind: 'ready',

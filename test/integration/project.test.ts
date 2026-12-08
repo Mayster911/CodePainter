@@ -43,6 +43,9 @@ interface ApiLike {
     load(root: vscode.Uri): Promise<{ project: unknown; changed: boolean }>;
     exists(root: vscode.Uri): Promise<boolean>;
   };
+  saveCoordinator: {
+    saveProject(): Promise<boolean>;
+  };
   serializeProject(project: unknown): string;
 }
 
@@ -403,6 +406,65 @@ suite('Code Painter Phase 2 project lifecycle', () => {
       'automatic reload after a delete',
     );
     assert.equal(instance.projectStore.isDirty(), false);
+  });
+
+  test('reloads automatically into invalid-config after an external edit', async () => {
+    const instance = await api();
+    instance.projectStore.clear();
+    await write(configUri(), validConfig());
+    await refresh();
+
+    await write(
+      configUri(),
+      'version: 2\nfile-extensions: []\nperspectives: []\n',
+    );
+
+    await waitFor(
+      () => {
+        const current = instance.projectService.getState();
+        return current.kind === 'invalid-config' ? current : null;
+      },
+      'automatic reload into invalid-config',
+    );
+    assert.equal(instance.projectStore.isDirty(), false);
+  });
+
+  test('blocks saving while codepainter.yaml is open and dirty', async () => {
+    const instance = await api();
+    instance.projectStore.clear();
+    await write(configUri(), validConfig());
+    const state = await refresh();
+    assert.equal(state.kind, 'ready');
+
+    const perspective = state.project!.perspectives[0]!;
+    instance.projectStore.setRuns(
+      perspective.id,
+      'src/dirty-save.ts',
+      [
+        {
+          tagId: perspective.tags[1]!.id,
+          start: { line: 1, column: 1 },
+          end: { line: 1, column: 2 },
+        },
+      ],
+      'paint',
+    );
+    assert.equal(instance.projectStore.isDirty(), true);
+
+    const document = await vscode.workspace.openTextDocument(configUri());
+    const edit = new vscode.WorkspaceEdit();
+    edit.insert(configUri(), new vscode.Position(0, 0), '# unsaved\n');
+    assert.equal(await vscode.workspace.applyEdit(edit), true);
+
+    try {
+      assert.equal(await instance.saveCoordinator.saveProject(), false);
+      assert.equal(instance.projectStore.isDirty(), true);
+      assert.equal(document.isDirty, true);
+    } finally {
+      await write(configUri(), validConfig());
+    }
+
+    assert.equal(document.isDirty, false);
   });
 
   test('rejects duplicate tag ids with a clear message', async () => {

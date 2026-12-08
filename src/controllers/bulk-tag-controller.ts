@@ -532,6 +532,9 @@ export class BulkTagController implements vscode.Disposable {
 
     const saved = await this.saveCoordinator.saveProject();
     this.running = false;
+    this.logger.info(
+      `Bulk tagged ${changedFiles} file(s) with ${addedSpans} span(s); saved=${saved}.`,
+    );
     const notes: string[] = [];
     if (invalidRuns > 0) {
       notes.push(`${invalidRuns} invalid run(s) ignored`);
