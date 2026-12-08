@@ -487,7 +487,7 @@ export class PerspectiveController implements vscode.Disposable {
 
     const count = countRuns(perspective, tagId);
     const choice = await vscode.window.showWarningMessage(
-      `Delete tag "${tag.meaning}"? This removes ${count} run(s) from every file and cannot be undone.`,
+      `Delete tag "${tag.meaning}"? This removes ${count} run(s) among all files and cannot be undone.`,
       { modal: true },
       'Delete',
     );
