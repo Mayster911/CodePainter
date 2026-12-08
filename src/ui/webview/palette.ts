@@ -105,7 +105,7 @@ function renderHeader(state: PaletteState): HTMLElement {
   const manage = action('⚙', 'icon-button', () => {
     post({ type: 'managePerspectives' });
   });
-  manage.title = 'Manage Perspectives';
+  manage.title = 'Settings';
   row.append(manage);
 
   header.append(row);

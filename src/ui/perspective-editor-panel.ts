@@ -33,7 +33,7 @@ export class PerspectiveEditorPanel implements vscode.Disposable {
 
     this.panel = vscode.window.createWebviewPanel(
       PerspectiveEditorPanel.viewType,
-      'Code Painter Perspectives',
+      'Code Painter Settings',
       vscode.ViewColumn.Active,
       {
         enableScripts: true,
@@ -114,7 +114,7 @@ export class PerspectiveEditorPanel implements vscode.Disposable {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; script-src 'nonce-${nonce}';">
   <link rel="stylesheet" href="${styleUri}">
-  <title>Code Painter Perspectives</title>
+  <title>Code Painter Settings</title>
 </head>
 <body>
   <div id="error-banner" class="error-banner" hidden></div>

@@ -111,6 +111,7 @@ export interface PerspectiveEditorState {
   revision: number;
   ready: boolean;
   message?: string;
+  fileExtensions: string[];
   perspectives: PerspectiveEditorPerspectiveState[];
   activePerspectiveId: string | null;
 }
@@ -125,6 +126,14 @@ const colorSchema = z.string().max(9);
 
 const perspectiveToHostSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('ready') }),
+  z.object({
+    type: z.literal('addFileExtension'),
+    extension: textSchema,
+  }),
+  z.object({
+    type: z.literal('removeFileExtension'),
+    extension: textSchema,
+  }),
   z.object({ type: z.literal('addPerspective'), name: textSchema }),
   z.object({
     type: z.literal('renamePerspective'),

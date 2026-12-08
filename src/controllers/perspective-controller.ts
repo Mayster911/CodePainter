@@ -8,12 +8,14 @@ import {
   type Tag,
   type TagPair,
 } from '../core/types';
+import { normalizeFileExtension } from '../model/file-extension';
 import { generateUuidV4 } from '../model/ids';
 import {
   findOverlapFiles,
   keepOnlyTagInOverlaps,
 } from '../model/overlap-resolution';
 import type { ActivePerspectiveService } from '../services/active-perspective-service';
+import { extensionOf } from '../services/path-eligibility';
 import type { ProjectService, ProjectState } from '../services/project-service';
 import type { ProjectStore } from '../services/project-store';
 import type { SaveCoordinator } from '../services/save-coordinator';
@@ -82,10 +84,33 @@ function describePaths(paths: readonly string[]): string {
   return `${shown.join(', ')}${suffix}`;
 }
 
+/**
+ * How many distinct tagged files use `extension`, and how many runs they hold.
+ * Runs are kept when an extension is removed, so the UI warns before hiding
+ * them.
+ */
+function extensionUsage(
+  project: Project,
+  extension: string,
+): { files: number; runs: number } {
+  const files = new Set<string>();
+  let runs = 0;
+  for (const perspective of project.perspectives) {
+    for (const [path, pathRuns] of perspective.files) {
+      if (pathRuns.length === 0 || extensionOf(path) !== extension) {
+        continue;
+      }
+      files.add(path);
+      runs += pathRuns.length;
+    }
+  }
+  return { files: files.size, runs };
+}
+
 function notReadyMessage(state: ProjectState): string {
   switch (state.kind) {
     case 'no-folder':
-      return 'Open a single folder to manage perspectives.';
+      return 'Open a single folder to open settings.';
     case 'multi-root':
       return 'Code Painter supports single-folder workspaces only.';
     case 'no-config':
@@ -174,6 +199,8 @@ export class PerspectiveController implements vscode.Disposable {
       revision: (this.revision += 1),
       ready,
       message: ready ? undefined : notReadyMessage(state),
+      fileExtensions:
+        ready && project !== null ? [...project.fileExtensions] : [],
       perspectives,
       activePerspectiveId: activeId,
     };
@@ -208,6 +235,10 @@ export class PerspectiveController implements vscode.Disposable {
       case 'ready':
         this.refresh();
         return false;
+      case 'addFileExtension':
+        return this.addFileExtension(message.extension);
+      case 'removeFileExtension':
+        return this.removeFileExtension(message.extension);
       case 'addPerspective':
         this.addPerspective(message.name);
         return true;
@@ -274,6 +305,55 @@ export class PerspectiveController implements vscode.Disposable {
       throw new Error('Code Painter: that perspective no longer exists.');
     }
     return perspective;
+  }
+
+  private addFileExtension(rawExtension: string): boolean {
+    const project = this.requireProject();
+    const extension = normalizeFileExtension(rawExtension);
+    if (project.fileExtensions.includes(extension)) {
+      throw new Error(
+        `Code Painter: ".${extension}" is already an allowed extension.`,
+      );
+    }
+
+    this.projectStore.setFileExtensions([
+      ...project.fileExtensions,
+      extension,
+    ]);
+    return true;
+  }
+
+  private async removeFileExtension(
+    rawExtension: string,
+  ): Promise<boolean> {
+    const project = this.requireProject();
+    const extension = normalizeFileExtension(rawExtension);
+    if (!project.fileExtensions.includes(extension)) {
+      throw new Error(
+        `Code Painter: ".${extension}" is not an allowed extension.`,
+      );
+    }
+
+    const usage = extensionUsage(project, extension);
+    if (usage.files > 0) {
+      const choice = await vscode.window.showWarningMessage(
+        `Remove the ".${extension}" extension?`,
+        {
+          modal: true,
+          detail: `${usage.files} tagged file(s) contain ${usage.runs} run(s). They stay in codepainter.yaml but become ineligible for painting until ".${extension}" is added back.`,
+        },
+        'Remove extension',
+      );
+      if (choice !== 'Remove extension') {
+        return false;
+      }
+    }
+
+    return this.projectStore.setFileExtensions(
+      project.fileExtensions.filter(
+        (candidate) => candidate !== extension,
+      ),
+    );
   }
 
   private addPerspective(rawName: string): void {

@@ -255,6 +255,29 @@ export class ProjectStore {
     this.emit(source, id);
   }
 
+  /** Replace the project-wide allowed file extensions. */
+  setFileExtensions(extensions: readonly string[]): boolean {
+    const project = this.project;
+    if (project === null) {
+      throw new Error('No project is loaded.');
+    }
+
+    const next = [...new Set(extensions)];
+    if (
+      next.length === project.fileExtensions.length &&
+      next.every(
+        (extension, index) => extension === project.fileExtensions[index],
+      )
+    ) {
+      return false;
+    }
+
+    project.fileExtensions = next;
+    this.dirty = true;
+    this.emit('structural');
+    return true;
+  }
+
   /** Add a perspective and mark the project dirty. */
   addPerspective(perspective: Perspective): void {
     const project = this.project;

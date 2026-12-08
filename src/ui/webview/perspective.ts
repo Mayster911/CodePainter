@@ -348,6 +348,63 @@ function renderOverlaps(
   return section;
 }
 
+function renderFileExtensions(
+  state: PerspectiveEditorState,
+): HTMLElement {
+  const section = element('section', 'extensions-section');
+  const heading = element('div', 'extensions-heading');
+  heading.append(
+    element('h2', 'extensions-title', 'File extensions'),
+    element(
+      'span',
+      'extensions-hint',
+      'Files with these extensions are eligible for painting.',
+    ),
+  );
+  section.append(heading);
+
+  const list = element('div', 'extension-list');
+  if (state.fileExtensions.length === 0) {
+    list.append(
+      element(
+        'div',
+        'empty-note',
+        'No extensions are allowed, so no files are eligible for painting.',
+      ),
+    );
+  }
+  for (const extension of state.fileExtensions) {
+    const chip = element('span', 'extension-chip');
+    chip.append(element('span', 'extension-label', `.${extension}`));
+    const remove = button('✕', 'icon-button danger', () => {
+      post({ type: 'removeFileExtension', extension });
+    });
+    remove.title = `Remove ".${extension}"`;
+    chip.append(remove);
+    list.append(chip);
+  }
+  section.append(list);
+
+  const addRow = element('div', 'add-extension-row');
+  const extensionInput = input('text', 'new-extension', '');
+  extensionInput.placeholder = 'Add extension, e.g. py';
+  extensionInput.maxLength = 64;
+  const add = (): void => {
+    post({ type: 'addFileExtension', extension: extensionInput.value });
+  };
+  extensionInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      add();
+    }
+  });
+  addRow.append(
+    extensionInput,
+    button('Add extension', 'action-button', add),
+  );
+  section.append(addRow);
+  return section;
+}
+
 function renderPerspective(
   perspective: PerspectiveEditorPerspectiveState,
 ): HTMLElement {
@@ -395,31 +452,32 @@ function renderPerspective(
   return card;
 }
 
+function renderAddPerspective(): HTMLElement {
+  const addRow = element('div', 'add-perspective-row');
+  const nameInput = input('text', 'new-perspective-name', '');
+  nameInput.placeholder = 'New perspective name';
+  nameInput.maxLength = 80;
+  const add = (): void => {
+    post({ type: 'addPerspective', name: nameInput.value });
+  };
+  nameInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      add();
+    }
+  });
+  addRow.append(
+    nameInput,
+    button('Create perspective', 'action-button primary', add),
+  );
+  return addRow;
+}
+
 function render(state: PerspectiveEditorState): void {
   clearError();
   app.replaceChildren();
 
   const header = element('div', 'editor-header');
-  header.append(element('h1', 'editor-title', 'Code Painter Perspectives'));
-  if (state.ready) {
-    const addRow = element('div', 'add-perspective-row');
-    const nameInput = input('text', 'new-perspective-name', '');
-    nameInput.placeholder = 'New perspective name';
-    nameInput.maxLength = 80;
-    const add = (): void => {
-      post({ type: 'addPerspective', name: nameInput.value });
-    };
-    nameInput.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') {
-        add();
-      }
-    });
-    addRow.append(
-      nameInput,
-      button('Create perspective', 'action-button primary', add),
-    );
-    header.append(addRow);
-  }
+  header.append(element('h1', 'editor-title', 'Code Painter Settings'));
   app.append(header);
 
   if (!state.ready) {
@@ -430,6 +488,8 @@ function render(state: PerspectiveEditorState): void {
   }
 
   const body = element('div', 'editor-body');
+  body.append(renderFileExtensions(state));
+  body.append(renderAddPerspective());
   if (state.perspectives.length === 0) {
     body.append(
       element(

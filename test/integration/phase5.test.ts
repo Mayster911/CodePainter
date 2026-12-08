@@ -44,6 +44,7 @@ interface ApiLike {
   perspectiveController: {
     buildState(): {
       ready: boolean;
+      fileExtensions: string[];
       perspectives: Array<{
         id: string;
         name: string;
@@ -229,6 +230,7 @@ suite('Code Painter Phase 5 runs tree and YAML links', () => {
     const state = instance.perspectiveController.buildState();
 
     assert.equal(state.ready, true);
+    assert.deepEqual(state.fileExtensions, ['ts']);
     assert.equal(state.perspectives.length, 1);
     const perspective = state.perspectives[0];
     assert.ok(perspective);

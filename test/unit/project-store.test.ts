@@ -182,4 +182,26 @@ describe('ProjectStore', () => {
     );
     expect(store.getRuns(PERSPECTIVE_ID, 'src/B.ts')).toEqual([run(1, 3)]);
   });
+
+  it('replaces file extensions, deduplicates, and emits a structural change', () => {
+    const store = new ProjectStore();
+    store.setProject(project(), false);
+    const changes: ProjectChange[] = [];
+    store.onDidChange((change) => changes.push(change));
+
+    expect(store.setFileExtensions(['ts', 'py', 'ts'])).toBe(true);
+    expect(store.getProject()?.fileExtensions).toEqual(['ts', 'py']);
+    expect(store.isDirty()).toBe(true);
+    expect(changes).toHaveLength(1);
+    expect(changes[0]).toMatchObject({ source: 'structural' });
+
+    store.markSaved();
+    expect(store.setFileExtensions(['ts', 'py'])).toBe(false);
+    expect(store.isDirty()).toBe(false);
+  });
+
+  it('throws when setting file extensions without a project', () => {
+    const store = new ProjectStore();
+    expect(() => store.setFileExtensions(['ts'])).toThrow(/No project/);
+  });
 });

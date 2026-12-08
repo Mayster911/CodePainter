@@ -44,7 +44,7 @@
       },
       {
         "command": "codepainter.openPerspectiveEditor",
-        "title": "Manage Perspectives",
+        "title": "Settings",
         "category": "Code Painter"
       },
       {

@@ -50,6 +50,17 @@ preview, and applying a tag commits it to the project metadata.
 
 Whitespaces are assumed to carry no significant information and are ignored.
 
+## Managing perspectives
+
+Run **Code Painter: Settings** from the Palette or the Command
+Palette. Besides perspectives, tags, and allowed tag overlaps, the editor manages
+the project-wide **file extensions** that are eligible for painting.
+
+Extensions are stored lowercase without a leading dot. Adding one makes matching
+files eligible right away. Removing one keeps any stored runs in
+`codepainter.yaml`, but matching files become ineligible until the extension is
+added back; when tagged files use it, the editor asks for confirmation first.
+
 ## Bulk tagging
 
 Run **Code Painter: Tag untagged text** from the Runs view title or the Command

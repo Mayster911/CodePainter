@@ -63,6 +63,73 @@ select {
   gap: 16px;
 }
 
+.extensions-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--vscode-widget-border, transparent);
+  border-radius: 6px;
+  background: var(--vscode-editorWidget-background);
+}
+
+.extensions-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.extensions-title {
+  margin: 0;
+  font-size: 1em;
+  font-weight: 600;
+}
+
+.extensions-hint {
+  font-size: 0.85em;
+  opacity: 0.7;
+}
+
+.extension-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.extension-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 2px 1px 8px;
+  color: var(--vscode-badge-foreground);
+  background: var(--vscode-badge-background);
+  border-radius: 10px;
+}
+
+.extension-label {
+  font-size: 0.85em;
+}
+
+.extension-chip .icon-button {
+  padding: 0 4px;
+  color: inherit;
+}
+
+.add-extension-row {
+  display: flex;
+  gap: 6px;
+}
+
+.add-extension-row input {
+  min-width: 200px;
+  padding: 3px 5px;
+  color: var(--vscode-input-foreground);
+  background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-input-border, transparent);
+  border-radius: 2px;
+}
+
 .perspective-card {
   display: flex;
   flex-direction: column;

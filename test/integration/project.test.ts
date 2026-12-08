@@ -27,17 +27,23 @@ interface ApiLike {
   projectService: {
     getState(): ProjectStateLike;
     discover(): Promise<ProjectStateLike>;
+    isEligibleUri(uri: vscode.Uri): boolean;
   };
   projectStore: {
     isDirty(): boolean;
     getProject(): unknown;
     clear(): void;
+    getRuns(perspectiveId: string, path: string): unknown[];
+    setFileExtensions(extensions: string[]): boolean;
     setRuns(
       perspectiveId: string,
       path: string,
       runs: unknown[],
       source: string,
     ): boolean;
+  };
+  perspectiveController: {
+    buildState(): { fileExtensions: string[] };
   };
   yamlRepository: {
     load(root: vscode.Uri): Promise<{ project: unknown; changed: boolean }>;
@@ -473,5 +479,68 @@ suite('Code Painter Phase 2 project lifecycle', () => {
     const state = await refresh();
     assert.equal(state.kind, 'invalid-config');
     assert.match(state.message ?? '', /duplicate tag id/i);
+  });
+
+  test('updates allowed file extensions and persists them', async () => {
+    const instance = await api();
+    instance.projectStore.clear();
+    await write(configUri(), validConfig());
+    const state = await refresh();
+    assert.equal(state.kind, 'ready');
+
+    assert.deepEqual(
+      instance.perspectiveController.buildState().fileExtensions,
+      ['ts'],
+    );
+
+    const pythonFile = vscode.Uri.joinPath(rootUri(), 'sample.py');
+    assert.equal(instance.projectService.isEligibleUri(pythonFile), false);
+
+    assert.equal(
+      instance.projectStore.setFileExtensions(['ts', 'py']),
+      true,
+    );
+    assert.equal(instance.projectStore.isDirty(), true);
+    assert.deepEqual(
+      instance.perspectiveController.buildState().fileExtensions,
+      ['ts', 'py'],
+    );
+    assert.equal(instance.projectService.isEligibleUri(pythonFile), true);
+
+    assert.equal(await instance.saveCoordinator.saveProject(), true);
+    const parsed = parse(await read(configUri())) as {
+      'file-extensions': string[];
+    };
+    assert.deepEqual(parsed['file-extensions'], ['ts', 'py']);
+    assert.equal(instance.projectStore.isDirty(), false);
+  });
+
+  test('removing an extension keeps its stored runs', async () => {
+    const instance = await api();
+    instance.projectStore.clear();
+    await write(configUri(), validConfig());
+    await refresh();
+
+    instance.projectStore.setRuns(
+      PERSPECTIVE_ID,
+      'sample.py',
+      [
+        {
+          tagId: TAG_ID,
+          start: { line: 1, column: 1 },
+          end: { line: 1, column: 3 },
+        },
+      ],
+      'paint',
+    );
+    instance.projectStore.setFileExtensions(['ts', 'py']);
+    instance.projectStore.setFileExtensions(['ts']);
+
+    const pythonFile = vscode.Uri.joinPath(rootUri(), 'sample.py');
+    assert.equal(instance.projectService.isEligibleUri(pythonFile), false);
+    assert.equal(
+      instance.projectStore.getRuns(PERSPECTIVE_ID, 'sample.py').length,
+      1,
+    );
   });
 });
