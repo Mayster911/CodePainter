@@ -12,7 +12,7 @@ This extension was mostly vibe coded.
 
 ## Understand the limitation
 
-Code Painter does track live text file changes performed in VSCode, adjusting the tagged runs on the fly. It does not work well with external changes - incapable of repairing tags on its own, for example editing in another editor or pulling changes by version control.
+Code Painter doesn't work well with code edited live, nor does is work well with external changes - incapable of repairing tags on its own, for example editing in another editor or pulling changes by version control.
 
 ## Requirements and setup
 
