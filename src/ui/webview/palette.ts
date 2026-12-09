@@ -304,7 +304,10 @@ function renderFooter(state: PaletteState): HTMLElement {
   const redo = action('Redo', 'action-button', () => post({ type: 'redo' }));
   redo.disabled = !state.canRedoPaint;
 
-  actions.append(save, undo, redo);
+  const trim = action('Trim', 'action-button', () => post({ type: 'trim' }));
+  trim.title = 'Remove entries for files that no longer exist';
+
+  actions.append(save, undo, redo, trim);
   footer.append(actions);
 
   return footer;

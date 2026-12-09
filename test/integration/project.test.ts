@@ -35,12 +35,16 @@ interface ApiLike {
     clear(): void;
     getRuns(perspectiveId: string, path: string): unknown[];
     setFileExtensions(extensions: string[]): boolean;
+    pruneFiles(paths: Set<string>, caseInsensitive?: boolean): number;
     setRuns(
       perspectiveId: string,
       path: string,
       runs: unknown[],
       source: string,
     ): boolean;
+  };
+  projectTrimController: {
+    findMissingFiles(): Promise<string[]>;
   };
   perspectiveController: {
     buildState(): { fileExtensions: string[] };
@@ -139,6 +143,33 @@ perspectives:
         color: "#5CB85C80"
     allowed-tag-overlaps: []
     files: {}
+`;
+}
+
+const TRIM_KEEP_FILE = 'trim-keep.ts';
+const TRIM_MISSING_FILE = 'trim-gone.ts';
+
+function trimConfig(): string {
+  const runEntry = `        runs:
+          - tag: ${TAG_ID}
+            start: { line: 1, column: 1 }
+            end: { line: 1, column: 3 }`;
+  return `version: 1
+file-extensions:
+  - ts
+perspectives:
+  - id: ${PERSPECTIVE_ID}
+    name: Review
+    tags:
+      - id: ${TAG_ID}
+        meaning: Reviewed
+        color: "#5CB85C80"
+    allowed-tag-overlaps: []
+    files:
+      ${TRIM_KEEP_FILE}:
+${runEntry}
+      ${TRIM_MISSING_FILE}:
+${runEntry}
 `;
 }
 
@@ -542,5 +573,33 @@ suite('Code Painter Phase 2 project lifecycle', () => {
       instance.projectStore.getRuns(PERSPECTIVE_ID, 'sample.py').length,
       1,
     );
+  });
+
+  test('finds and trims stored files that no longer exist', async () => {
+    const instance = await api();
+    instance.projectStore.clear();
+    await write(configUri(), trimConfig());
+    await write(
+      vscode.Uri.joinPath(rootUri(), TRIM_KEEP_FILE),
+      'keep\n',
+    );
+    const state = await refresh();
+    assert.equal(state.kind, 'ready');
+
+    const missing = await instance.projectTrimController.findMissingFiles();
+    assert.deepEqual(missing, [TRIM_MISSING_FILE]);
+
+    assert.equal(instance.projectStore.pruneFiles(new Set(missing)), 1);
+    assert.equal(await instance.saveCoordinator.saveProject(), true);
+
+    const parsed = parse(await read(configUri())) as {
+      perspectives: Array<{ files: Record<string, unknown> }>;
+    };
+    assert.deepEqual(
+      Object.keys(parsed.perspectives[0]?.files ?? {}),
+      [TRIM_KEEP_FILE],
+    );
+
+    await remove(vscode.Uri.joinPath(rootUri(), TRIM_KEEP_FILE));
   });
 });

@@ -17,6 +17,7 @@ import type { PaletteView } from '../ui/palette-view';
 import type { BulkTagController } from './bulk-tag-controller';
 import type { PaintController } from './paint-controller';
 import type { PaintModeController } from './paint-mode-controller';
+import type { ProjectTrimController } from './project-trim-controller';
 import type { UndoController } from './undo-controller';
 
 function countRuns(perspective: Perspective, tagId: string): number {
@@ -50,6 +51,7 @@ export class PaletteController implements vscode.Disposable {
     private readonly undoController: UndoController,
     private readonly saveCoordinator: SaveCoordinator,
     private readonly bulkTagController: BulkTagController,
+    private readonly trimController: ProjectTrimController,
     private readonly resolveApplyTagShortcut: () => string | undefined,
     private readonly logger: Logger,
   ) {
@@ -183,6 +185,9 @@ export class PaletteController implements vscode.Disposable {
           break;
         case 'redo':
           await this.paintController.redoPaint();
+          break;
+        case 'trim':
+          await this.trimController.trim();
           break;
         case 'managePerspectives':
           await vscode.commands.executeCommand(

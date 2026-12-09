@@ -123,6 +123,11 @@
         "category": "Code Painter"
       },
       {
+        "command": "codepainter.trimProject",
+        "title": "Trim codepainter.yaml",
+        "category": "Code Painter"
+      },
+      {
         "command": "codepainter.refresh",
         "icon": "$(refresh)",
         "title": "Refresh Runs Tree",

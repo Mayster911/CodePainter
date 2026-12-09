@@ -63,6 +63,7 @@ const paletteToHostSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('save') }),
   z.object({ type: z.literal('undo') }),
   z.object({ type: z.literal('redo') }),
+  z.object({ type: z.literal('trim') }),
   z.object({ type: z.literal('managePerspectives') }),
   z.object({ type: z.literal('initialize') }),
   z.object({ type: z.literal('openConfig') }),

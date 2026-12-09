@@ -230,6 +230,40 @@ export class ProjectStore {
     return changed;
   }
 
+  /**
+   * Remove every stored entry whose path is in `paths`, used by the explicit
+   * trim command. Returns the number of removed runs.
+   */
+  pruneFiles(
+    paths: ReadonlySet<string>,
+    caseInsensitive = isCaseInsensitivePlatform(),
+  ): number {
+    const project = this.project;
+    if (project === null) {
+      return 0;
+    }
+
+    let removedRuns = 0;
+    let changed = false;
+    for (const perspective of project.perspectives) {
+      for (const path of paths) {
+        const key = findPathKey(perspective.files, path, caseInsensitive);
+        if (key === undefined) {
+          continue;
+        }
+        removedRuns += perspective.files.get(key)?.length ?? 0;
+        perspective.files.delete(key);
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      this.dirty = true;
+      this.emit('structural');
+    }
+    return removedRuns;
+  }
+
   /** Mutate a cloned perspective and mark the project dirty. */
   updatePerspective(
     id: string,

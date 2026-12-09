@@ -2,7 +2,7 @@
 
 Code Painter is a Visual Studio Code extension which allows you to tag ranges of code or text in your workspace and renders them as colored blocks. Tags are metadata: they live in a root `codepainter.yaml` file, while the source files themselves remain ordinary editable files.
 
-This extension was mostly vibe coded.
+This extension was mostly generated with AI, then reviewed by a human. 
 
 ## Typical use cases
 
@@ -75,6 +75,14 @@ A dedicated results panel opens, where you can find every run with a given tag.
 ## Undo and Redo
 
 Painting history is stored separately from VSCode's text edits.
+
+## Trimming
+
+Deleting a file through VS Code removes its stored runs automatically. If files
+were deleted outside VS Code or while Code Painter was not running, run
+**Code Painter: Trim codepainter.yaml** from the Command Palette or press
+**Trim** in the Palette View to remove every stored entry whose file no longer exists
+and save the cleaned configuration.
 
 ## Other Limitations
 

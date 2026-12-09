@@ -12,6 +12,7 @@ import { PaintModeController } from './controllers/paint-mode-controller';
 import { PaletteController } from './controllers/palette-controller';
 import { PerspectiveController } from './controllers/perspective-controller';
 import { PreviewController } from './controllers/preview-controller';
+import { ProjectTrimController } from './controllers/project-trim-controller';
 import { RenderController } from './controllers/render-controller';
 import { TagNavigationController } from './controllers/tag-navigation-controller';
 import { UndoController } from './controllers/undo-controller';
@@ -53,6 +54,7 @@ export interface CodePainterApi {
   projectStore: ProjectStore;
   yamlRepository: YamlRepository;
   saveCoordinator: SaveCoordinator;
+  projectTrimController: ProjectTrimController;
   activePerspectiveService: ActivePerspectiveService;
   activeTagService: ActiveTagService;
   tagNavigationController: TagNavigationController;
@@ -234,6 +236,12 @@ export async function activate(
     previewController,
     logger,
   );
+  const projectTrimController = new ProjectTrimController(
+    projectService,
+    projectStore,
+    saveCoordinator,
+    logger,
+  );
   const paletteController = new PaletteController(
     paletteView,
     projectService,
@@ -245,6 +253,7 @@ export async function activate(
     undoController,
     saveCoordinator,
     bulkTagController,
+    projectTrimController,
     () => keybindingLabelService.getApplyTagLabel(),
     logger,
   );
@@ -360,6 +369,9 @@ export async function activate(
     vscode.commands.registerCommand(Commands.save, async () => {
       await saveCoordinator.save();
     }),
+    vscode.commands.registerCommand(Commands.trimProject, async () => {
+      await projectTrimController.trim();
+    }),
     vscode.commands.registerCommand(Commands.tagUntaggedText, async () => {
       await bulkTagController.run();
     }),
@@ -460,6 +472,7 @@ export async function activate(
     projectStore,
     yamlRepository,
     saveCoordinator,
+    projectTrimController,
     activePerspectiveService,
     activeTagService,
     tagNavigationController,

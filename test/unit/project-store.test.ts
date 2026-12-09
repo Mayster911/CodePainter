@@ -204,4 +204,51 @@ describe('ProjectStore', () => {
     const store = new ProjectStore();
     expect(() => store.setFileExtensions(['ts'])).toThrow(/No project/);
   });
+
+  it('prunes stored files in every perspective and reports removed runs', () => {
+    const loaded = project();
+    loaded.perspectives.push({
+      ...loaded.perspectives[0]!,
+      id: 'p2',
+      name: 'Second',
+      files: new Map(),
+    });
+    const store = new ProjectStore();
+    store.setProject(loaded, false);
+    store.setRuns(PERSPECTIVE_ID, 'keep.ts', [run(1, 3)], 'paint');
+    store.setRuns(PERSPECTIVE_ID, 'gone.ts', [run(1, 3), run(5, 6)], 'paint');
+    store.setRuns('p2', 'gone.ts', [run(2, 4)], 'paint');
+    store.markSaved();
+    const changes: ProjectChange[] = [];
+    store.onDidChange((change) => changes.push(change));
+
+    expect(store.pruneFiles(new Set(['gone.ts']), true)).toBe(3);
+    expect(store.getRuns(PERSPECTIVE_ID, 'gone.ts')).toEqual([]);
+    expect(store.getRuns('p2', 'gone.ts')).toEqual([]);
+    expect(store.getRuns(PERSPECTIVE_ID, 'keep.ts')).toEqual([run(1, 3)]);
+    expect(store.isDirty()).toBe(true);
+    expect(changes).toHaveLength(1);
+    expect(changes[0]).toMatchObject({ source: 'structural' });
+  });
+
+  it('matches pruned paths case-insensitively when asked', () => {
+    const store = new ProjectStore();
+    store.setProject(project(), false);
+    store.setRuns(PERSPECTIVE_ID, 'src/a.ts', [run(1, 3)], 'paint');
+    store.markSaved();
+
+    expect(store.pruneFiles(new Set(['SRC/A.TS']), true)).toBe(1);
+    expect(store.getRuns(PERSPECTIVE_ID, 'src/a.ts')).toEqual([]);
+  });
+
+  it('does nothing when pruning unknown files', () => {
+    const store = new ProjectStore();
+    store.setProject(project(), false);
+    const changes: ProjectChange[] = [];
+    store.onDidChange((change) => changes.push(change));
+
+    expect(store.pruneFiles(new Set(['missing.ts']), true)).toBe(0);
+    expect(store.isDirty()).toBe(false);
+    expect(changes).toHaveLength(0);
+  });
 });
